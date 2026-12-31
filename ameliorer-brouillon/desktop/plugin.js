@@ -1,5 +1,5 @@
 /**
- * ✨ Améliorer · Prompt Vernier 1.1.1
+ * ✨ Améliorer · Prompt Vernier 1.3.0
  *
  * Un clic : la dictée du champ est réécrite à sa place, angles morts traités dans le même texte.
  * « Original » la rend mot pour mot, « Refaire » repart d'elle. Un seul bouton, aucun choix à faire.
@@ -49,13 +49,15 @@ const STYLE = `
 
 const $lignes = atom([])
 const montes = new Set()          // champs affichés en ce moment : { cible, fil }
-const vus = new Set()             // lignes dont le champ a été vu rempli depuis son affichage
+const vus = new Map()             // jeton → l'assistant travaillait-il déjà quand le champ a été vu rempli ?
 let vivant = false
 let memoriser = () => {}
 
 const trouver = jeton => $lignes.get().find(l => l.jeton === jeton)
+/** « new » désigne la conversation neuve de n'importe quel profil : la ligne ne vaut que dans le sien. */
+const ailleurs = l => l.cible === 'new' && !!l.profil && l.profil !== host.state.profile.get()
 const appartient = (l, m) =>
-  (!!m.cible && l.cible === m.cible) || (!!m.fil && l.fil === m.fil) || (!m.cible && !m.fil && l.cible === 'new')
+  (!!m.cible && l.cible === m.cible) || (!!m.fil && l.fil === m.fil) || (!m.cible && !m.fil && l.cible === 'new' && !ailleurs(l))
 
 function ecrireLignes(lignes) {
   $lignes.set(lignes)
@@ -73,9 +75,13 @@ function adresse(ligne) {
   const m = [...montes].find(x => appartient(ligne, x))
   return m ? (m.cible ?? m.fil ?? 'new') : ligne.cible
 }
-/** L'assistant travaille dans cette conversation : un champ vide veut dire « message envoyé ». */
 const occupee = cible =>
   !!host.state.busyBySession.get()?.[cible] || (cible === host.state.focusedSessionId.get() && !!host.state.busy.get())
+/** L'assistant s'est mis au travail et le champ est vide : message envoyé. S'il travaillait déjà, rien ne le prouve. */
+const envoye = (jeton, cible) => occupee(cible) && !vus.get(jeton)
+/** Le texte continue sans espace (« 100 » → « 1000 ») : la dictée a changé, ce n'est pas une suite. */
+const motChange = (debut, reste) =>
+  /[\p{L}\p{N}]$/u.test(debut) && /^(?:[\p{Ll}\p{N}]|[.,]\p{N}|[’'-]\p{L})/u.test(reste)
 
 /* ─── Champ de saisie ───────────────────────────────────────────────────── */
 
@@ -108,9 +114,14 @@ async function poserTexte(ligne, texte) {
 
 /* ─── Service ───────────────────────────────────────────────────────────── */
 
+const SANS_ROUTE = 'Profil local « default » introuvable : rouvre la connexion locale d’Hermès, puis réessaie.'
+/** Le SDK marque chaque route « local » ou « remote » ; un hôte sans ce champ nomme sa connexion « local ». */
+const locale = r => r?.profile === PROFIL && (r.mode ? r.mode === 'local' : r.connectionId === 'local')
+
+/** Un brouillon ne part que vers le profil local prévu, jamais vers une autre machine ni un autre profil. */
 async function appeler(methode, params) {
-  const routes = await host.profileRoutes()
-  const route = routes.find(r => r.profile === PROFIL && r.connectionId === 'local') ?? routes.find(r => r.profile === PROFIL) ?? routes[0]
+  const route = (await host.profileRoutes())?.find(locale)
+  if (!route) throw new Error(SANS_ROUTE)
   return host.requestProfile(route, `plugin.${ID}.${methode}`, params, LIAISON, { spawnPriority: 'foreground' })
 }
 
@@ -121,6 +132,7 @@ async function attendre(methode, params, encore) {
       const r = await appeler(methode, params)
       if (r) return r
     } catch (e) {
+      if (e?.message === SANS_ROUTE) return { coupe: true, message: SANS_ROUTE }   // insister n'y changerait rien
       if (/unknown method|-32601/i.test(e?.message)) return { message: 'Le moteur du bouton n’est pas chargé : relance Hermès.' }
       await pause(1500)
     }
@@ -131,20 +143,24 @@ async function attendre(methode, params, encore) {
 /* ─── Gestes ────────────────────────────────────────────────────────────── */
 
 async function ameliorer(m) {
-  const ancienne = $lignes.get().find(l => appartient(l, m))
-  if (ancienne?.phase === 'travail') return
   const cible = m.cible ?? m.fil ?? 'new'
   const texte = (await host.composer.getDraft(cible)) ?? ''
+  const ancienne = $lignes.get().find(l => appartient(l, m))      // lue après l'attente : un seul travail par champ
+  if (ancienne?.phase === 'travail') return
+  // Raccourci sur un champ vidé alors qu'un prompt attend : le proposer, avec la dictée, au lieu de l'effacer.
+  if (ancienne?.phase === 'pret' && !texte.trim()) return modifier(ancienne.jeton, { attente: false, vide: true })
   // Même prompt encore dans le champ : elle en veut un autre. Texte retouché : c'est une nouvelle demande.
   const reessai = ancienne?.phase === 'erreur' && texte === ancienne.source
   const refaire = reessai || (ancienne?.phase === 'fait' && texte === ancienne.pose)
   const ligne = {
-    jeton: crypto.randomUUID(), cible, fil: m.fil, profil: host.state.profile.get(), t: Date.now(),
+    // Liaison perdue : « Réessayer » rejoint le travail déjà lancé au lieu d'en payer un second.
+    jeton: reessai && ancienne.coupe ? ancienne.jeton : crypto.randomUUID(), cible, fil: m.fil, profil: host.state.profile.get(), t: Date.now(),
     phase: texte.trim() ? 'travail' : 'info', source: texte, original: refaire ? ancienne.original : texte,
     precedente: reessai ? ancienne.precedente : refaire ? texte : '',
-    avant: ['fait', 'original'].includes(ancienne?.phase) ? { ...ancienne, avant: undefined } : ancienne?.avant
+    avant: ancienne?.phase === 'pret' ? { ...ancienne, attente: false }
+      : ['fait', 'original'].includes(ancienne?.phase) ? { ...ancienne, avant: undefined } : ancienne?.avant
   }
-  vus.add(ligne.jeton)
+  vus.set(ligne.jeton, occupee(cible))
   ecrireLignes([ligne, ...$lignes.get().filter(l => !appartient(l, m))])
   if (ligne.phase === 'travail') await suivre(ligne.jeton)
 }
@@ -155,7 +171,7 @@ async function suivre(jeton) {
   const r = await attendre('ameliorer', { jeton, texte: l.original, precedente: l.precedente, fil: l.fil, profil: l.profil },
     () => trouver(jeton)?.phase === 'travail')
   if (!vivant || trouver(jeton)?.phase !== 'travail') return
-  if (!r?.ok) return modifier(jeton, { phase: 'erreur', message: r?.message || 'Hermès n’a pas répondu.' })
+  if (!r?.ok) return modifier(jeton, { phase: 'erreur', coupe: !r || !!r.coupe, message: r?.message || 'Hermès n’a pas répondu.' })
   modifier(jeton, { phase: 'pret', attente: false, prompt: r.prompt, moteur: r.moteur, modele: r.modele, reflexion: r.reflexion, ms: r.ms,
     verifier: r.a_verifier, revenus: r.revenus, ajoutes: r.ajoutes, angles: r.angles, memoire: r.memoire || 0, precision: !!r.precision, expert: !!r.expert, intact: !!r.intact })
   await deposer(jeton)
@@ -165,24 +181,26 @@ async function suivre(jeton) {
 async function deposer(jeton, force = false) {
   const l = trouver(jeton)
   if (l?.phase !== 'pret' || !vivant) return
-  if (compose && !force) return modifier(jeton, { attente: true })
+  if (ailleurs(l) || (compose && !force)) return modifier(jeton, { attente: true })
   const cible = adresse(l)
   const champ = await host.composer.getDraft(cible)
+  if (trouver(jeton)?.phase !== 'pret' || !vivant) return         // tranché pendant la lecture
+  if (champ === null) return modifier(jeton, { attente: true })   // contenu inconnu : ne rien écrire à l'aveugle
   if (champ === '' && !force) {
-    if (occupee(cible)) return oublier(jeton)                     // message déjà parti
+    if (envoye(jeton, cible)) return oublier(jeton)                     // message déjà parti
     if (l.attente !== 1) return modifier(jeton, { attente: 1 })   // le champ se remplit peut-être encore
     return vus.has(jeton) ? modifier(jeton, { attente: false, vide: true }) : oublier(jeton)
   }
   const debut = l.source.trimEnd()
-  const intact = !!champ && champ.startsWith(debut)
-  if (champ !== null && !intact && !force) return modifier(jeton, { attente: false, vide: false })
+  const intact = !!champ && champ.startsWith(debut) && !motChange(debut, champ.slice(debut.length))
+  if (!intact && !force) return modifier(jeton, { attente: false, vide: false })
   const suite = intact ? champ.slice(debut.length).trim() : ''    // elle a continué à dicter
-  const pose = champ === null ? null : l.intact && intact ? champ   // déjà prêt : le champ n'est même pas réécrit
+  const pose = l.intact && intact ? champ   // déjà prêt : le champ n'est même pas réécrit
     : await poserTexte(l, suite ? l.prompt + '\n\n' + suite : l.prompt)
   if (pose === null) return modifier(jeton, { attente: true })    // conversation pas affichée : on pose à son retour
   modifier(jeton, {
     phase: 'fait', attente: false, vide: false, modifie: false, pose,
-    original: champ && !intact ? champ : suite ? l.original.trimEnd() + '\n\n' + suite : l.original
+    original: champ && !intact ? champ : !suite ? l.original : l.original === l.source ? champ : l.original.trimEnd() + '\n\n' + suite
   })
 }
 
@@ -193,12 +211,13 @@ async function basculer(jeton) {
   if (!l || bascule) return
   bascule = true
   try {
-    const champ = await host.composer.getDraft(adresse(l))
+    let champ = null
     const versOriginal = l.vide || l.phase === 'fait'
     let pose = null
     for (let i = 0; pose === null && i < 8; i++) {
       if (i) await pause(200)
-      pose = await poserTexte(l, versOriginal ? l.original : l.prompt)
+      champ = await host.composer.getDraft(adresse(l))            // relu à chaque essai : elle a pu écrire
+      if (champ !== null) pose = await poserTexte(l, versOriginal ? l.original : l.prompt)
     }
     if (pose === null) return
     if (versOriginal && !l.prompt) return oublier(jeton)
@@ -218,22 +237,30 @@ function annuler(jeton) {
 /** Suit le champ : retouché, vidé par mégarde (on garde la dictée) ou envoyé (la ligne s'efface). */
 async function surveiller(jeton) {
   const l = trouver(jeton)
-  if (!l || l.phase === 'travail' || bascule) return
+  if (!l || bascule || ailleurs(l)) return
   if (l.attente) return deposer(jeton)
   const cible = adresse(l)
   const champ = await host.composer.getDraft(cible)
   if (champ === null || trouver(jeton) !== l) return
   const vide = !champ.trim()
+  if (l.phase === 'travail') {
+    if (!vide) vus.set(jeton, occupee(cible))
+    else if (vus.has(jeton) && envoye(jeton, cible)) {            // parti sans attendre : la barre se libère
+      oublier(jeton)
+      appeler('annuler', { jeton }).catch(() => {})
+    }
+    return
+  }
   if (l.phase === 'info') return vide ? undefined : retirer(jeton)
-  if (vide ? occupee(cible) || !vus.has(jeton) : l.vide && champ !== l.pose) return oublier(jeton)
-  if (!vide) vus.add(jeton)
+  if (vide ? envoye(jeton, cible) || !vus.has(jeton) : l.vide && champ !== l.pose) return oublier(jeton)
+  if (!vide) vus.set(jeton, occupee(cible))
   const modifie = !vide && l.pose !== undefined && champ !== l.pose
   if (vide !== !!l.vide || modifie !== !!l.modifie) modifier(jeton, { vide, modifie })
 }
 
 /** La conversation neuve vient de recevoir son identifiant : la ligne la suit si c'est bien son texte. */
 async function adopter(m) {
-  const l = $lignes.get().find(x => x.cible === 'new')
+  const l = $lignes.get().find(x => x.cible === 'new' && !ailleurs(x))
   const champ = l && (await host.composer.getDraft(m.cible ?? m.fil))
   if (champ?.startsWith((l.pose ?? l.source).trimEnd())) modifier(l.jeton, { cible: m.cible ?? m.fil, fil: m.fil })
 }
@@ -246,11 +273,11 @@ function saisie() {
   if (l) surveiller(l.jeton)
 }
 
-/** Raccourci et palette : le champ où elle écrit, sinon le seul affiché. Un second appui n'annule rien. */
+/** Le raccourci ne vise jamais le premier volet par défaut pendant un changement de focus. */
 function depuisLeClavier() {
-  const actif = host.state.focusedSessionId.get()
-  const m = [...montes].find(x => x.cible === actif) ?? [...montes][0]
-  if (m) ameliorer(m)
+  const actif = host.state.focusedSessionId.get() ?? null
+  const candidats = [...montes].filter(m => actif === null ? !m.cible && !m.fil : m.cible === actif)
+  if (candidats.length === 1) ameliorer(candidats[0])
 }
 
 /* ─── Interface ─────────────────────────────────────────────────────────── */
@@ -264,7 +291,7 @@ const bouton = (texte, action, titre, doux) =>
 const mot = (texte, classe = '', titre) => h('span', { key: classe || 'mot', className: 'pv-mot ' + classe, title: titre }, texte)
 const abrege = t => (t.length > 34 ? t.slice(0, 32) + '…' : t)
 
-const AIDE = 'Prompt Vernier 1.1.1 · Command Code · Mémoire locale selon le sujet. Pour l’écarter, dicte « sans mémoire ». Relis avant d’envoyer. « Original » te rend ton texte.'
+const AIDE = 'Prompt Vernier 1.3.0 · Command Code · Mémoire locale selon le sujet. Pour l’écarter, dicte « sans mémoire ». Relis avant d’envoyer. « Original » te rend ton texte.'
 
 const citer = valeurs => valeurs.map(v => `« ${abrege(v)} »`).join(', ')
 
@@ -303,6 +330,7 @@ function Barre() {
   const cible = session?.sessionId ?? null
   const fil = session?.storedSessionId ?? null
   const place = useRef(null)
+  useValue(host.state.profile)                                   // changer de profil change la ligne affichée
   const l = useValue($lignes).find(x => appartient(x, { cible, fil }))
 
   useEffect(() => {
@@ -318,7 +346,7 @@ function Barre() {
   }, [cible, fil])
 
   useEffect(() => {
-    if (!l || l.phase === 'travail') return
+    if (!l) return
     surveiller(l.jeton)                                           // un ancien essai ne traîne pas sur un champ neuf
     const t = setInterval(() => surveiller(l.jeton), 1000)
     return () => clearInterval(t)
@@ -356,7 +384,7 @@ function Barre() {
     ],
     info: () => [
       relancer('Améliorer', AIDE), mot('Dicte ou écris ta demande, puis clique.'),
-      l.avant ? bouton('Reprendre ma dictée', () => { retirer(l.jeton); basculer(l.avant.jeton) }) : null
+      l.avant ? bouton('Reprendre ma dictée', () => { retirer(l.jeton); modifier(l.avant.jeton, { vide: true }); basculer(l.avant.jeton) }) : null
     ]
   }[l?.phase] ?? neutre
 
@@ -373,10 +401,24 @@ export default {
     vivant = true
     // Après un rechargement : un travail récent est rejoint, un travail oublié ne réécrit rien des heures plus tard.
     // Une ligne « + Angle mort » laissée par la version 8 n'a rien réécrit : elle n'a plus d'objet.
-    $lignes.set((ctx.storage.get('lignes', []) || []).filter(l => !l.direct && Date.now() - l.t < (l.phase === 'travail' ? LIAISON : 864e5)))
+    // Un « Refaire » oublié rend la version d'avant, avec son « Original ».
+    const lire = () => ctx.storage.get('lignes', []) || []
+    $lignes.set(lire().map(l => (l.phase === 'travail' && Date.now() - l.t >= LIAISON ? l.avant : l))
+      .filter(l => l && !l.direct && Date.now() - l.t < 864e5))
+    // Le stockage est commun aux fenêtres : chacune n'y change que les lignes des champs qu'elle a affichés.
+    const connus = new Set(), miens = new Set()
+    const connaitre = l => { for (; l; l = l.avant) connus.add(l.jeton) }
+    $lignes.get().forEach(connaitre)
     memoriser = lignes => {
-      const utiles = lignes.map(l => (['info', 'erreur'].includes(l.phase) ? l.avant : l)).filter(Boolean).slice(0, RETENUS)
-      try { ctx.storage.set('lignes', utiles) } catch { /* mémoire du navigateur pleine : rien d'essentiel */ }
+      const stock = lire()
+      for (const l of lignes) {
+        connaitre(l)
+        if ([...montes].some(m => appartient(l, m))) miens.add(l.jeton)
+      }
+      const utiles = lignes.map(l => (!miens.has(l.jeton) ? stock.find(x => x.jeton === l.jeton)
+        : ['info', 'erreur'].includes(l.phase) ? l.avant : l))
+      const autres = stock.filter(x => !connus.has(x.jeton))
+      try { ctx.storage.set('lignes', [...utiles, ...autres].filter(Boolean).sort((a, b) => b.t - a.t).slice(0, RETENUS)) } catch { /* mémoire du navigateur pleine : rien d'essentiel */ }
     }
     for (const l of $lignes.get()) if (l.phase === 'travail') suivre(l.jeton)
 

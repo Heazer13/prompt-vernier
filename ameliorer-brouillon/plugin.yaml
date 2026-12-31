@@ -1,4 +1,4 @@
 name: ameliorer-brouillon
-version: 1.1.1
+version: 1.3.0
 description: "Mémoire locale selon le sujet. Un clic développe les idées en missions d’expert, démêle les longues dictées à plusieurs chantiers et renforce les demandes détaillées dans le champ. DeepSeek par l'abonnement Command Code, aucun autre fournisseur."
 kind: standalone

@@ -589,6 +589,143 @@ await scenario('SDK2 autre volet : ne pas déplacer son défilement', async o =>
   verifie('le bon champ a reçu la réponse', (await o.lire(0)).includes('demande pour la gauche'))
 }, { largeur: 900 })
 
+/* ═══ Longues attentes : chaque scénario échoue sur la 1.1.1 ═══ */
+const recharger = async (o, brouillon) => {
+  await o.page.reload(); await o.page.addScriptTag({ content: appli })
+  await o.page.evaluate(([code, t]) => { window.__code = code; __banc.convs.A.draft = t; __banc.monter(); __banc.charger() }, [plugin, brouillon])
+  await o.page.locator('.pv').first().waitFor()
+}
+await scenario('L1 raccourci sur un champ vidé alors qu’un prompt attend', async o => {
+  await o.dicter(D); await o.lancer(); await o.vider(); await o.finir(); await o.tic()
+  verifie('le prompt est proposé', await o.a('Mettre le prompt'), await o.barre())
+  await o.page.keyboard.press('Meta+Shift+E'); await o.page.waitForTimeout(150)
+  verifie('prompt et dictée restent proposés', await o.a('Mettre le prompt') && await o.a('Reprendre ma dictée'), await o.barre())
+  await o.clic('Reprendre ma dictée'); egal('dictée rendue', await o.lire(), D)
+})
+await scenario('L2 raccourci avec un prompt en attente, puis Annuler', async o => {
+  await o.dicter(D); await o.lancer(); await o.vider(); await o.dicter('autre demande'); await o.finir()
+  await o.page.keyboard.press('Meta+Shift+E'); await o.attente(); await o.clic('Annuler'); await o.page.waitForTimeout(100)
+  egal('son texte n’a pas bougé', await o.lire(), 'autre demande')
+  verifie('le premier prompt est toujours là', await o.a('Mettre le prompt'), await o.barre())
+})
+await scenario('L3 champ vidé par mégarde pendant que l’assistant travaille déjà', async o => {
+  await o.page.evaluate(() => __banc.travailler('rt-a')); await o.dicter(D); await o.lancer(); await o.vider(); await o.finir(); await o.tic()
+  verifie('la dictée reste récupérable (pendant l’attente)', await o.a('Reprendre ma dictée'), await o.barre())
+  await o.clic('Mettre le prompt'); await o.tic(); await o.vider(); await o.tic()
+  verifie('la dictée reste récupérable (après)', await o.a('Reprendre ma dictée'), await o.barre())
+  await o.clic('Reprendre ma dictée'); egal('dictée rendue', await o.lire(), D)
+})
+await scenario('L4 message envoyé pendant l’attente, réponse finie avant le prompt', async o => {
+  await o.dicter(D); await o.lancer(); await o.champ().press('Enter'); await o.tic()
+  await o.dicter('la demande suivante')
+  verifie('la barre est libre pour le message suivant', await o.a('✨ Améliorer'), await o.barre())
+  egal('travail inutile arrêté', (await o.appels('annuler')).length, 1)
+  await o.page.evaluate(() => __svc.finir({}, 0)); await o.tic()
+  egal('le message suivant est intact', await o.lire(), 'la demande suivante')
+})
+await scenario('L5 conversation neuve d’un autre profil', async o => {
+  await o.conv('N'); await o.dicter(D); await o.lancer()
+  await o.page.evaluate(d => __banc.profil('travail', d), D); await o.page.waitForTimeout(100)
+  egal('barre neutre dans l’autre profil', await o.barre(), '✨ Améliorer')
+  await o.finir(); await o.tic(); egal('même texte, autre profil : champ intact', await o.lire(), D)
+  await o.page.evaluate(d => __banc.profil('default', d), D); await o.tic()
+  egal('le prompt se pose au retour dans son profil', await o.lire(), prompt(1))
+})
+await scenario('L6 mot ou nombre prolongé pendant l’attente', async o => {
+  await o.dicter('un budget de 100'); await o.lancer(); await o.dicter('0 euros'); await o.finir()
+  egal('ni prompt périmé ni « 0 » orphelin', await o.lire(), 'un budget de 1000 euros')
+  verifie('le choix reste offert', await o.a('Mettre le prompt'), await o.barre())
+})
+await scenario('L7 suite dictée : Original au caractère près', async o => {
+  await o.dicter(D); await o.lancer(); await o.dicter(', et vite'); await o.finir()
+  await o.clic('Original'); egal('ponctuation et espaces compris', await o.lire(), D + ', et vite')
+})
+await scenario('L8 retouche illisible un instant au clic sur « Original »', async o => {
+  await ameliore(o); await o.dicter(' Signé Léo.')
+  await o.page.evaluate(() => { const c = __sdk.host.composer, g = c.getDraft; let n = 1; c.getDraft = a => (n-- > 0 ? Promise.resolve(null) : g(a)) })
+  await o.clic('Original'); await o.page.waitForTimeout(500); egal('dictée rendue', await o.lire(), D)
+  await o.clic('Version améliorée'); egal('la retouche n’est pas perdue', await o.lire(), prompt(1) + ' Signé Léo.')
+})
+await scenario('L9 « Refaire » en cours, application rouverte bien plus tard', async o => {
+  await ameliore(o); await o.clic('✨ Refaire'); await o.attente()
+  await o.page.evaluate(() => { const l = JSON.parse(localStorage.getItem('pv:lignes')); l[0].t -= 600000; localStorage.setItem('pv:lignes', JSON.stringify(l)) })
+  await recharger(o, prompt(1)); await o.tic()
+  verifie('« Original » toujours là', await o.a('Original'), await o.barre())
+  await o.clic('Original'); egal('dictée rendue', await o.lire(), D)
+})
+await scenario('L10 longue coupure puis Réessayer : même travail rejoint', async o => {
+  await o.page.evaluate(() => { const st = window.setTimeout; window.setTimeout = (f, d, ...a) => st(f, d === 1500 ? 5 : d, ...a) })
+  await o.dicter(D); await o.lancer(); await o.page.evaluate(() => { __svc.coupee = true; __svc.couper() })
+  await o.bouton('✨ Réessayer').waitFor()
+  await o.page.evaluate(() => { __svc.coupee = false }); await o.finir()
+  await o.clic('✨ Réessayer'); await o.page.waitForTimeout(150)
+  egal('un seul travail côté service', new Set((await o.appels()).map(a => a.jeton)).size, 1)
+  egal('le résultat arrive', await o.lire(), prompt(1))
+})
+await scenario('L11 deux fenêtres : chacune garde son « Original » après relance', async o => {
+  await ameliore(o)
+  await o.page.evaluate(() => { __banc.decharger(); localStorage.setItem('pv:lignes', '[]'); __banc.charger() })
+  const p2 = await navigateur.newPage(); await p2.goto('https://banc.local/'); await p2.addScriptTag({ content: appli })
+  await p2.evaluate(code => { window.__code = code; __banc.monter(); __banc.charger() }, plugin)
+  await p2.locator('.pv').first().waitFor()
+  const b = outils(p2); await b.conv('B')
+  await o.vider(); await ameliore(o, 'dictée de la première fenêtre')
+  const pose = await o.lire(); await ameliore(b, 'dictée de la seconde fenêtre'); await b.close()
+  await recharger(o, pose); await o.tic()
+  verifie('« Original » de la première', await o.a('Original'), await o.barre())
+  await o.clic('Original'); egal('dictée rendue', await o.lire(), 'dictée de la première fenêtre')
+})
+await scenario('ZC raccourci ambigu pendant une transition entre deux volets', async o => {
+  await o.dicter('premier brouillon')
+  await o.page.evaluate(() => __banc.cote()); await o.champ(1).waitFor()
+  await o.dicter('deuxième brouillon', 1)
+  await o.page.evaluate(() => __sdk.host.state.focusedSessionId.set('transitoire'))
+  await o.page.keyboard.press('Meta+Shift+E'); await o.page.waitForTimeout(300)
+  egal('aucun envoi vers le service', (await o.appels()).length, 0)
+  egal('champ gauche intact', await o.lire(), 'premier brouillon')
+  egal('champ droit intact', await o.lire(1), 'deuxième brouillon')
+}, { largeur: 900 })
+
+await scenario('L12 double raccourci avant la lecture du champ', async o => {
+  await o.dicter(D)
+  await o.page.evaluate(() => { const c = __sdk.host.composer, g = c.getDraft; c.getDraft = async a => { await new Promise(r => setTimeout(r, 60)); return g(a) } })
+  await o.page.keyboard.press('Meta+Shift+E'); await o.page.keyboard.press('Meta+Shift+E'); await o.page.waitForTimeout(400)
+  egal('un seul travail', new Set((await o.appels()).map(a => a.jeton)).size, 1)
+})
+await scenario('L13 vidé après être revenu dans la conversation', async o => {
+  await o.dicter(D); await o.lancer(); await o.conv('B'); await o.conv('A'); await o.tic()
+  await o.vider(); await o.finir(); await o.tic()
+  verifie('la dictée reste récupérable', await o.a('Reprendre ma dictée'), await o.barre())
+})
+
+/* ═══ Route : le brouillon ne quitte pas le profil local prévu ═══ */
+const route = (profile, connectionId, mode) => ({ profile, targetProfile: profile, connectionId, ...(mode && { mode }) })
+const router = (o, routes) => o.page.evaluate(r => { __sdk.host.profileRoutes = async () => { window.__lectures = (window.__lectures || 0) + 1; return r } }, routes)
+for (const [cas, routes, voulu] of [
+  ['locale seule', [route('default', 'local', 'local')], 'local'],
+  ['locale après une distante du même nom', [route('default', 'serveur', 'remote'), route('default', 'local', 'local')], 'local'],
+  ['locale sous un autre identifiant', [route('default', 'serveur', 'remote'), route('default', 'ce-mac', 'local')], 'ce-mac'],
+  ['hôte sans champ mode', [route('default', 'serveur'), route('default', 'local')], 'local']
+]) await scenario(`R1 route acceptée : ${cas}`, async o => {
+  await router(o, routes); await o.dicter(D); await o.lancer(); await o.finir()
+  egal('bonne connexion', await o.page.evaluate(() => __svc.appels[0].route.connectionId), voulu)
+  egal('le prompt arrive', await o.lire(), prompt(1))
+})
+for (const [cas, routes] of [
+  ['aucune', []],
+  ['autre profil local', [route('travail', 'local', 'local')]],
+  ['distante seule', [route('default', 'serveur', 'remote')]],
+  ['distante nommée « local »', [route('default', 'local', 'remote')]]
+]) await scenario(`R2 route refusée : ${cas}`, async o => {
+  await router(o, routes); await o.dicter(D); await o.clic('✨ Améliorer'); await o.page.waitForTimeout(1800)
+  egal('rien n’est envoyé', await o.page.evaluate(() => __svc.appels.length), 0)
+  egal('une seule tentative', await o.page.evaluate(() => window.__lectures), 1)
+  verifie('erreur utile', (await o.barre()).includes('Profil local « default » introuvable'), await o.barre())
+  egal('texte intact', await o.lire(), D)
+  await router(o, [route('default', 'local', 'local')]); await o.clic('✨ Réessayer'); await o.attente(); await o.finir()
+  egal('Réessayer aboutit une fois la route revenue', await o.lire(), prompt(1))
+}, { largeur: 320 })
+
 await scenario('Z démontage : minuteries et écouteurs', async o => {
   await ameliore(o); await o.page.evaluate(() => __banc.cote()); await o.champ(1).waitFor(); await ameliore(o, 'deux', 1)
   await o.dicter('trois', 0); await o.tic(); await o.clic('✨ Améliorer', 0); await o.attente()

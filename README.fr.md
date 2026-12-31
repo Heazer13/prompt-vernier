@@ -2,21 +2,23 @@
 
 [English](README.md) · **Français**
 
-**Un clic pour préciser ta demande dans Hermès, sans l’envoyer.** Dicte, clique sur **✨ Améliorer**, puis compare avec **Original**. Tu peux reprendre la version améliorée ou retoucher le texte avant de l’envoyer.
+**Un clic transforme une dictée en consignes de travail, sans envoyer le message.** Pour une idée ouverte, le bouton fait préciser comment obtenir et vérifier le résultat. Pour une recopie, il garde le texte. Clique sur **✨ Améliorer**, puis compare avec **Original**.
 
-`1.1.1` · Hermès Desktop sur Mac · Interface française · Command Code GOAT pour la réécriture · Démo locale sans clé
+`1.3.0` · Hermès Desktop sur Mac · Interface française · Command Code GOAT pour la réécriture · Démo locale sans clé
 
-**Nouveau : des repères locaux, à ton choix.** Associe par exemple « poterie » à « public débutant » et « lecture sur papier ». Après la réécriture, le bouton ajoute ces repères au brouillon et affiche **🧠 Mémoire**. Rien n’est prérempli. [Configurer la mémoire](INSTALLATION.fr.md#memoire).
+**[Installer](INSTALLATION.fr.md) · [Vérifier la pose](INSTALLATION.fr.md#diagnostic-local-sans-clé) · [Comparer deux textes hors ligne](#comparer-deux-prompts-même-sans-hermès)**
 
-**Évaluation de la 1.0.0 uniquement.** [Voir les résultats et les limites](EVALUATION.md).
+### Un exemple réel sur une demande inventée
 
-**Ce qui change en pratique**
-
-> **Avant** : Propose-moi des palettes pour le salon. Pour la maquette de la bibliothèque, tu peux changer le bois.
+> **Avant** : Aide-moi à concevoir un atelier pour apprendre à reconnaître le chant des oiseaux.
 >
-> **Après** : Propose-moi des palettes pour le salon : fais ressortir ce qui les distingue concrètement pour m’aider à me décider. Un même éclairage et un même cadrage évitent de confondre l’effet des couleurs avec celui de la lumière. Pour la maquette de la bibliothèque, tu peux changer le bois.
+> **Extrait après un clic** : Fais distinguer à l’aveugle deux sons proches ; isole le détail qui les départage ; puis change l’individu ou le bruit de fond pour vérifier que mon oreille ne mémorise pas le fichier.
 
-Le bouton ajoute un moyen de comparer les couleurs. L’autorisation de changer le bois s’applique uniquement à la maquette. [Exemple fictif, résultat réel](FIELD-NOTES.fr.md). Une nuance peut encore changer : [mesures et limites](EVALUATION.md).
+Le prompt demande aussi les consignes à dire, les extraits sonores à préparer et un piège qui oblige à distinguer deux chants proches. [Lire le résultat intégral et repérer ce qui va trop loin](FIELD-NOTES.fr.md#atelier).
+
+**Sur dix nouvelles demandes, Vernier se situe à 0,15 point de la meilleure référence pour les prompts.** Sur les neuf dossiers complets, les réponses obtenues avec Vernier ont été moins bien notées en moyenne que celles obtenues sans réécriture. La variante expérimentale, encore moins bonne sur les réponses, n’est pas livrée. [Mesures, échecs et limites](EVALUATION.md).
+
+**Des repères locaux, à ton choix.** Associe par exemple « poterie » à « public débutant » et « lecture sur papier ». Après la réécriture, le bouton ajoute ces repères au brouillon et affiche **🧠 Mémoire**. Rien n’est prérempli. [Configurer la mémoire](INSTALLATION.fr.md#memoire).
 
 [Rejouer les contre-exemples](#essai-local) · [Sorties réelles et limites](FIELD-NOTES.fr.md) · [Installer ou revenir en arrière](INSTALLATION.fr.md) · [Contribuer](CONTRIBUTING.fr.md)
 
@@ -31,6 +33,30 @@ python3 -B demo/demo.py
 ```
 
 Rien à installer, aucun réseau, aucun compte. Tu vois ce qui partirait, le code du portail gardé sur ton Mac, et une action inventée rejetée par le contrôle. La réponse du modèle est simulée : cette démo ne dit rien de la qualité des réécritures.
+
+## Comparer deux prompts, même sans Hermès
+
+```bash
+python3 -IB scripts/compare.py --example
+```
+
+Dans le mode `--example`, les lignes `keep` et `reject` doivent respectivement ne rien signaler et signaler la condition. Un code `0` indique que la démonstration a détecté la différence attendue.
+
+« Envoie le programme **si tu peux** » devient parfois « **Envoie le programme.** Si possible, fais-le. » La condition est toujours là, mais l’ordre n’attend plus. Sur cette paire, le comparateur signale la condition (`scope` en JSON) : il faut relire qui peut agir et à quelle condition.
+
+Pour essayer ta propre paire, enregistre deux textes français dans un fichier JSON **hors du dépôt** :
+
+```json
+{"draft":"Le devis est de 48 euros.","rewrite":"Le devis est de 84 euros."}
+```
+
+```bash
+python3 -IB scripts/compare.py --json < ../paire.json
+```
+
+Dans le mode `--json`, l’exemple du devis ci-dessus doit afficher `missing` et `added` : le 48 a disparu et le 84 est nouveau.
+
+Le programme lit l’entrée standard. Il ne contacte aucun service et renvoie des catégories, pas tes textes. Codes de sortie : `1` si un point est à relire, `0` si aucun signal n’est détecté, `2` si le contrôle ne peut pas aboutir. Maximum : 60 000 caractères par texte et 1 Mo de JSON. C’est une sélection des contrôles de Vernier, pas un jugement du modèle ni une garantie de fidélité. Pour signaler un défaut, invente un exemple équivalent.
 
 ## Essai local
 

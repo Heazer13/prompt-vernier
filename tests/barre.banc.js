@@ -18,7 +18,7 @@ let rendre = () => {}
 const surfaces = new Set()
 const journal = { ecritures: [], envoyes: [] }
 const reglages = { tardif: false }
-const focused = atom('rt-a')
+const focused = atom('rt-a'), profil = atom('default')
 const occupees = atom({}), occupe = atom(false)
 const travailler = (runtime, ms) => {
   const maj = v => { occupees.set({ ...occupees.get(), [runtime]: v }); occupe.set(!!occupees.get()[focused.get()]) }
@@ -113,7 +113,7 @@ window.__react = React
 window.__sdk = {
   atom, useValue: useStore, useComposerSession: () => useContext(Session),
   COMPOSER_AREAS: { top: 'composer.top' }, KEYBINDS_AREA: 'keybinds', PALETTE_AREA: 'palette',
-  host: { composer, state: { focusedSessionId: focused, busyBySession: occupees, busy: occupe, profile: atom('default') }, requestProfile,
+  host: { composer, state: { focusedSessionId: focused, busyBySession: occupees, busy: occupe, profile: profil }, requestProfile,
     profileRoutes: async () => [{ profile: 'default', targetProfile: 'default', connectionId: 'local', mode: 'local' }] }
 }
 let jeter = [], evenements = []
@@ -186,7 +186,8 @@ function Appli() {
 
 window.__svc = svc
 window.__banc = {
-  convs, journal, reglages,
+  convs, journal, reglages, travailler,
+  profil: (nom, brouillon) => { profil.set(nom); convs.N.draft = brouillon; for (const s of surfaces) if (s.conv === 'N') s.el.textContent = brouillon },
   lire: (i = 0) => lire(document.querySelectorAll('[data-slot="composer-rich-input"]')[i]),
   monter() { createRoot(document.getElementById('app')).render(h(Appli)) },
   cote() { panneaux = [{ cle: 'p1', conv: 'A' }, { cle: 'p2', conv: 'B' }]; rendre() },

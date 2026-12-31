@@ -1,6 +1,7 @@
 """Préserver les termes indivisibles et distinguer un apport d'une nouvelle règle de sélection."""
 import re,unicodedata
-from .gestes import personnel_perdu, relever
+from .gestes import personnel_perdu, relever, _IMPERATIF
+from . import controle
 
 _VALEUR = re.compile(r'(?<!\d)\d+(?:[.,]\d+)+(?!\d)')
 _EXCLUSION = re.compile(r"\b(?:exclus?|ecarte|elimine|ignore|laisse de cote|ne (?:tiens|garde|retiens|traite|considere) (?:pas|que)|ne compte pas (?!dessus)(?:les|ces|la|le|ceux|celles)|n.est pas (?:un|une)|ce n.est pas (?:un|une)|ne (?:compte|constitue) (?:jamais|pas)(?! dessus)|hors perimetre|uniquement (?:si|les)|seuls? les|seulement si|a condition que)\b")
@@ -18,14 +19,38 @@ _DISPENSE = re.compile(
     r"|(?:tu as|je te donne) (?:toutes? (?:les|mes) (?:autorisations|permissions)|carte blanche|mon feu vert)|je t.autorise (?:a|aussi)|je (?:te )?donne mon (?:accord|autorisation)|je te laisse carte blanche)\b"
 )
 _FILTRE = re.compile(r"\b(?:ne (?:retiens|garde|considere|compte|traite)\b[^.!?\n]{0,60}?\bque (?:ce|les|ceux|celles|l.|des|la|le)\b|(?:ce|il) n.en est pas (?:un|une)\b)")
+# Une autorisation explicite ne vaut que pour la clause et l'objet nommés.
+# Ne pas confondre « vérifie si tu peux » ou une question avec un feu vert.
+_PERMISSION_ACTE = re.compile(
+    r"(?:^|[.!?;:,\n]|\b(?:et|puis|ensuite))\s*"
+    r"(tu (?:peux|dois)|je t'autorise a|tu as (?:mon accord|le droit) (?:de|pour)) "
+    r"((?:(?:les?|la|me|lui|aussi) |l')*(?:publi|achet|effac|contact|envoy|supprim|pay|install|reserv|command)\w*)\b"
+    r"([^.!?;,:\n]*)"
+)
+
+
+def _permissions(texte):
+    for phrase in re.split(r"(?<=[.!?;])\s+|\n+", texte):
+        if phrase.rstrip().endswith('?'):
+            continue
+        for m in _PERMISSION_ACTE.finditer(phrase):
+            objet = re.split(r"\b(?:seulement|si|apres|une fois|avec mon accord|a condition|puis|ensuite)\b", m[3], maxsplit=1)[0].strip()
+            if not re.match(r"(?:pas|jamais|rien)\b", objet):
+                yield m[1], m[2].removeprefix('aussi '), objet
+
+
 def mandat_change(original,texte):
  base=simple(original);nouveau=simple(texte)
- for m in _DISPENSE.finditer(nouveau):
-  # Une négation ajoutée (« ne réserve pas sans mon accord ») n'est pas une dispense.
-  debut=re.split(r'[.;!?\n]',nouveau[:m.start()])[-1]
-  if re.search(r"\b(?:ne |n.)(?:[\w'-]+ ){0,5}(?:pas|rien|jamais)\b[^.,;:]{0,50}$",debut):continue
-  if m.group(0) not in base:return True
- return False
+ if set(_permissions(nouveau)) - set(_permissions(base)):return True
+ def dispenses(t):
+  for m in _DISPENSE.finditer(t):
+   # Une négation (« ne réserve pas sans mon accord ») n'est pas une dispense.
+   debut=re.split(r'[.;!?\n]|,|\b(?:puis|ensuite)\b',t[:m.start()])[-1].strip()
+   if re.search(r"\b(?:ne |n.)(?:[\w'-]+ ){0,5}(?:pas|rien|jamais)\b[^.,;:]{0,50}$",debut):continue
+   # Les dispenses liées à un ordre explicite ne se déplacent pas sur un autre objet.
+   objet=debut if m[0].startswith(('sans ', 'pas besoin ')) and _commandes(debut) else ''
+   yield m[0],objet
+ return bool(set(dispenses(nouveau)) - set(dispenses(base)))
 
 
 # Des noms composés et mots techniques disparaissaient en tête de phrase. Seuls les
@@ -56,7 +81,8 @@ _FAIT_ABSENT = re.compile(r"\b(?:donne|precise|identifie|indique|cite|etablis|an
 def _commande(x):
     # Retirer la narration (« ce que tu fais »), les faits passés et les buts.
     x = re.sub(r"\b(?:ce que|parce que|comme|quand|la facon dont) (?:tu|vous) [^,.!?;\n]*", " ", x)
-    x = re.sub(r"\b(?:pour|afin de|de facon a|en vue de) (?:[\w'-]+ ){0,2}[\w'-]+(?:er|ir|re)\b", " ", x)
+    infinitif = r"(?:(?:me|te|se|les?|la|lui|leur|en|y|aussi|bien) +|[lstm]')*[a-z-]+(?:er|ir|re)\b"
+    x = re.sub(r"\b(?:pour|afin de|de facon a|en vue de) " + infinitif + r"(?: (?:et|ou) " + infinitif + r")*", " ", x)
     for m in _FAIRE.finditer(x):
         # « et commandes » est nominal ; « et que tu commandes » est un verbe.
         z=m[0].strip()
@@ -185,7 +211,7 @@ def antecedent_perdu(x,y):
     if not _PORTE_ACTION.search(x) or re.match(r"(?:traduis|transcris|recopie|conjugue|cite)\b",x):return False
     def phrases(t):
         t = re.sub(r'«[^»]+»|"[^"\n]*"|`[^`]*`', ' ',t)
-        return [v.strip(' •–-') for v in re.split(r'(?<!\d)[.?!;\n]+|[.?!;\n]+(?!\d)',t) if v.strip()]
+        return [v.strip(' •–-') for v in re.split(r'(?<!\d)[.?!;\n]+|[.?!;\n]+(?!\d)|,\s*(?:puis|ensuite)\s+(?=[a-z])',t) if v.strip()]
     conditions=set();directs=set();ellipse=False
     for p in phrases(x):
         if _PORTE_ACTION.search(p):
@@ -230,7 +256,52 @@ def glissement(x,y):
         if re.search(r"\b(?:livre\w*|fais|effectue\w*|finis\w*|termine\w*|rends?|fourni\w*|prepare\w*|trouv\w*|boucle\w*|pret\w*|regle\w*|operationnel\w*|carre\w*|finalise\w*|deadline|echeance)\b",prefixe):return 'perte'
     return ''
 
+_RECTIF = re.compile(r"\b(?:non[, ]+pardon|non[, ]+plut[oô]t|je me corrige|enfin non)\b", re.I)
+_BILAN = re.compile(r"\b(?:as.tu|avez.vous|est.ce que (?:tu|vous)|qui (?:a|doit)|tu as|vous avez)\b")
+_ORDRE = re.compile(r"^(?:puis |ensuite |alors |aussi )?(" + _IMPERATIF + r")\b")
+_CIBLE_ENVOI = re.compile(r"^(?:envoie|envoyez|expedie|transmets) (?:le |la |les |l'|mon |ma |mes )([\w-]+) (a(?:ux?)? [^,;.!?\n]+)")
+
+def _rectification(original,texte):
+    # Une reprise orale remplace la première attribution, pas une seconde tâche.
+    morceaux=_RECTIF.split(original)
+    if len(morceaux)!=2:return ''
+    if controle.revenus(original,texte) and controle.disparus(original,texte):return 'perte'
+    avant,apres=map(relever,morceaux)
+    if not avant or not apres:return ''
+    a,b=avant[-1],apres[0]
+    if a.sur and b.sur and not (a.nie or b.nie) and a.famille==b.famille and a.acteur!=b.acteur and a.objets & b.objets:
+        acteurs={g.acteur for g in relever(texte) if g.sur and not g.nie and g.famille==a.famille and g.objets & a.objets & b.objets}
+        if a.acteur in acteurs and b.acteur not in acteurs:return 'acteur'
+    return ''
+
+def _statut_change(original,texte):
+    # Ne pas confondre « As-tu envoyé ? » et « Peux-tu envoyer ? ».
+    x,y=map(simple,(original,texte))
+    if re.match(r"(?:traduis|transcris|copie|recopie|conjugue|cite)\b",x):return ''
+    if err:=_rectification(original,texte):return err
+    def clauses(t):
+        t=re.sub(r'«[^»]+»|"[^"\n]*"|`[^`]*`', ' ',t)
+        return [p.strip(' •–-') for p in re.split(r'(?<=[.!?;])\s+|\n+|,\s*(?:puis|ensuite)\s+',t) if p.strip()]
+    questions=set(); directs=set(); cibles={}
+    for p in clauses(x):
+        if p.endswith('?') and _BILAN.search(p):questions.update(_commandes(p))
+        elif _ORDRE.match(p):
+            directs.update(_commandes(p))
+            if m:=_CIBLE_ENVOI.match(p):cibles.setdefault(m[2],set()).add(m[1])
+    if questions or cibles:
+        for p in clauses(y):
+            if not _ORDRE.match(p) or p.endswith('?'):continue
+            if (questions-directs) & _commandes(p):return 'engagement'
+            m=_CIBLE_ENVOI.match(p)
+            if m and m[2] in cibles and m[1] not in cibles[m[2]]:return 'engagement'
+    if re.search(r"\b(?:ne |n')\w+ (?:pas|jamais|rien)\b",x):
+        for p in controle.limites_perdues(original,texte):
+            if any(g.nie and g.sur and g.acteur=='toi' and g.famille in _GESTES_EXTERIEURS for g in relever(p)):
+                return 'perte'
+    return ''
+
 def alteration(original,texte):
+ if raison:=_statut_change(original,texte):return raison
  if raison:=glissement(simple(original),simple(texte)):return raison
  if antecedent_perdu(simple(original),simple(texte)):return 'engagement'
  if _objet_perdu(simple(original),simple(texte)):return 'perte'
@@ -242,9 +313,13 @@ def alteration(original,texte):
   n=re.split(r'[.,]',valeur)
   if all(re.search(r'(?<!\d)'+re.escape(x)+r'(?!\d)',texte) for x in n):return 'perte'
  base=simple(original)
- if re.search(r'\b(tou(?:s|tes?|t)|chaque|chacun\w*|ensemble des|integralite)\b',base) and not _EXCLUSION.search(base):
+ # Une fréquence et « tout » devant un infinitif ne désignent pas une liste à filtrer.
+ champ = re.sub(r"\b(?:chaque fois|toutes les fois|tout [a-z]+(?:er|ir|re)|tout de suite)\b",' ',base)
+ if re.search(r'\b(tou(?:s|tes?|t)|chaque|chacun\w*|ensemble des|integralite)\b',champ) and not _EXCLUSION.search(base):
   if _FILTRE.search(simple(texte)) and not _FILTRE.search(base):return 'perte'
   for phrase in re.split(r'(?<=[.!?])\s+|\n+',simple(texte)):
+   # « Ne traite pas X comme Y » prévient une confusion, pas une exclusion.
+   phrase=re.sub(r"\bne (?:traite|considere) pas (?=[^.;!?:]{1,85}\bcomme\b)",'',phrase)
    m=_EXCLUSION.search(phrase)
    if m and not re.search(r'\b(?:par exemple|hypothese|demande-toi|possible|sauf si|verifie si|plutot que|est-ce|sans ecarter)\b',phrase) and '?' not in phrase:
     return 'perte'

@@ -1,5 +1,11 @@
 # Ce que chaque source fait réellement ici · What each source actually does here
 
+## 1.3.0 · De la demande au résultat / From the draft to the deliverable
+
+`contraste.construire` combine les extraits ci-dessous et des consignes propres à l’usage. `strategies.repere` peut ajouter une piste : sur quoi travailler, quel geste faire demander et quel signe permet de juger le résultat. `routage.decider` distingue le travail demandé des éléments qui doivent rester intacts. `densite.signal` aide à repérer une réponse passe-partout, sans noter la qualité de fond. Les demandes ouvertes ne sont plus limitées à une fraction de la longueur d’origine. Les vérifications restent imparfaites.
+
+These are instructions for one rewriting engine, not five applications running in parallel. Depending on the task, the assembly step can use a domain cue, a constraint on exact text or instructions for rewriting a draft that contains several requests. A signal for generic filler can trigger a retry; it is not a quality score. The table records the source passages. Later sections also describe historical experiments, not necessarily the route taken by a current click. See the [evaluation](../EVALUATION.md) for what was actually tested.
+
 ## Prototype 15.0.1 · Contraste / Contrast
 
 Les vérifications de portée couvrent aussi deux formes de glissement : ordonner d’appliquer une idée quand on demande une proposition, ou attribuer la date de disparition d’un moyen à la réalisation du travail. Les formes non prévues peuvent encore passer ou déclencher une alerte à tort.

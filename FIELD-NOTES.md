@@ -2,6 +2,70 @@
 
 **English** · [Français](FIELD-NOTES.fr.md) · [Home](README.md)
 
+<a id="workshop"></a>
+## 1.3.0 · Recognise a song, not a list
+
+Same made-up draft, two public builds. Outputs below are verbatim in French. One high-reasoning DeepSeek V4.1 Flash call via Command Code GOAT per example, no chat history or local cues. These examples are not part of the [evaluation](EVALUATION.md).
+
+> Aide-moi à concevoir un atelier pour apprendre à reconnaître le chant des oiseaux.
+
+<details>
+<summary>1.1.1 · 221 words · 74.2 s</summary>
+
+```text
+Tu es ornithologue de terrain et formateur en identification auditive des oiseaux. Je veux concevoir un atelier pour apprendre à reconnaître le chant des oiseaux. Mes ressources, mon expérience et ma situation sont des variables, pas des faits. Commence par le diagnostic concret de l’erreur caractéristique : distingue confondre deux espèces aux chants proches de prendre une variation du chant d’une même espèce pour une autre espèce, et dis laquelle ton atelier doit d’abord entraîner dans mon cas et pourquoi. Fonde ce diagnostic sur ce que tu sais déjà de moi ou sur ma première tentative ; si tu n’as ni l’un ni l’autre, explicite l’hypothèse de départ qui permet déjà de répondre, sans la transformer en fait. Pour l’atelier, ne mélange pas deux approches : s’il vise à faire progresser, commence par un exercice précis à essayer tout de suite, sans souffler la solution, puis adapte la correction à ce qui est fait et propose une nouvelle situation où la même erreur serait tentante ; s’il vise à faire comprendre, donne une explication vivante, un exemple et le cas voisin où l’intuition échoue. Va au point qui distingue le choix d’un professionnel de celui d’un novice : préfère une décision applicable et son risque concret à une grille théorique. Privilégie le choix motivé et l’objet de l’atelier plutôt qu’un rapport.
+```
+
+</details>
+
+<details>
+<summary>1.3.0 · 590 words · 77.2 s</summary>
+
+```text
+Tu es spécialiste de pédagogie de l’identification acoustique des oiseaux à l’oreille, capable de transformer des critères d’écoute en séquences d’apprentissage et en épreuves vérifiables. Je veux concevoir un atelier pour apprendre à reconnaître le chant des oiseaux. Rends-moi l’atelier prêt à animer, trame, consignes, extraits à réunir, clé séparée et critères de réussite, pour que je puisse le dérouler avec un débutant et constater ses progrès sans reconstruire la progression. Commence par la première consigne d’écoute et par la liste des extraits à réunir ; le nom des pistes ne doit révéler ni l’oiseau ni la réponse. Décris ces extraits par ce qu’ils doivent contenir et faire varier, non par un résumé interchangeable du chant.
+
+Sépare deux visées dans l’atelier. Pour progresser, la consigne me fait essayer avant toute explication ; la solution reste à part ; le retour part de ma réponse pour nommer l’erreur précise et le signe acoustique qui l’a produite. Pour comprendre, fais-moi partir de l’idée fausse la plus naturelle, puis mets-la à l’épreuve du cas qui la fait tomber. Fais distinguer à l’aveugle deux sons proches ; isole le détail qui les départage ; puis change l’individu ou le bruit de fond pour vérifier que mon oreille ne mémorise pas le fichier. Adapte ces opérations au but d’une identification transférable, pas à un mot isolé.
+
+Pour que le retour ne se réduise pas à « juste » ou « faux », construis une matrice de confusion des paires proches : ce qui les sépare, comment le trait décisif peut être masqué, quel indice externe peut induire une fausse reconnaissance, et quelle phrase de retour relie mon erreur au signe entendu. Ajoute au moins un cas trompeur où le trait le plus saillant n’est pas le trait décisif, afin que l’atelier fasse départager deux interprétations concurrentes au lieu de récompenser la seule ressemblance globale. Prévois aussi ce que je dois dire quand le trait décisif est masqué : une règle de suspension du jugement, distincte d’une identification forcée.
+
+L’épreuve finale porte sur un exemple inédit : je reconnais le son ou je suspends mon jugement si le trait décisif est masqué, et je sais dire pourquoi. Conçois le test, pas ses résultats : choisis le format de l’extrait, le moment où la clé est montrée et la formulation de la justification attendue, sans souffler la réponse. Fais en sorte qu’un tiers qui suit la fiche puisse mener l’épreuve et constater la réussite à partir de ce que j’entends et de ce que je dis.
+
+Avant de fixer la trame, confronte les contraintes : une consigne qui garde la solution à part peut empêcher de comprendre l’erreur si le retour n’est pas assez structuré ; varier l’individu ou le fond sonore peut rendre le son méconnaissable ; un nom de piste neutre peut devenir ambigu. Montre dans la fiche elle-même comment ces tensions sont résolues, et si une étape est impossible avec les extraits disponibles, remplace-la par une variante qui préserve le même apprentissage.
+
+Appuie-toi sur ce que tu sais déjà des critères acoustiques et des formats d’écoute, et utilise les données disponibles même si elles ne figurent pas dans ma demande. Présente les faits vérifiables comme tels et les choix de conception, formulations et estimations comme des propositions ; avance par hypothèse explicite ou variante pertinente sans me renvoyer un questionnaire ni me demander de faire la recherche à ta place. Livre l’atelier lui-même, pas un avis ni un plan : les consignes, les épreuves, la clé et les critères doivent apparaître dans le rendu.
+```
+
+</details>
+
+**What changed.** A learner might recognise the recording, not the bird. The new prompt asks to vary the individual bird or the background noise, then check what the listener can actually hear. An earlier attempt borrowed “starting tempo” from music practice. We fixed the mix-up and reran this example outside the scored trial. **Watch for overreach:** a confusion matrix may be too much for an introductory workshop.
+
+## A long prompt for a short answer
+
+> J’ai besoin d’un texte d’accueil pour la soirée du club d’astronomie de vendredi. Les gens arrivent de nuit et ils traversent le parking avec leur téléphone allumé. Le mois dernier on a perdu du temps à attendre de revoir les étoiles. Fais un grand discours avec le programme… non, plutôt quelques phrases que je pourrai dire à l’entrée. Je veux qu’un enfant comprenne à quoi faire attention et pourquoi. Pas de liste de matériel, et on ne traverse pas le parking dans le noir. Laisse-moi annoncer le programme après.
+
+<details>
+<summary>1.3.0 · 401 words · 66.9 s</summary>
+
+```text
+Tu es rédacteur de médiation scientifique pour l’oral, spécialisé dans les messages d’accueil très courts que des enfants peuvent comprendre. Mon objectif est d’obtenir, pour la soirée du club d’astronomie de vendredi, le texte exact que je dirai moi-même à l’entrée. Rends-moi donc, sans commentaire ni mode d’emploi, quelques phrases prêtes à être prononcées : les personnes arrivent de nuit et traversent le parking avec leur téléphone allumé, et je veux qu’elles sachent à quoi faire attention et pourquoi, y compris un enfant.
+
+Le point à faire tenir est précis : on ne traverse pas le parking dans le noir, mais le mois dernier on a perdu du temps à attendre de revoir les étoiles, dans ce contexte où les téléphones restent allumés. Ton texte ne doit donc pas se laisser lire comme une invitation à traverser dans le noir, ni comme un message qui rendrait la lumière des téléphones indifférente. Fais apparaître dans le rendu le lien concret entre le geste demandé et ce qu’il permet ou évite, avec des mots qu’un enfant peut saisir et redire. Ne tranche pas ces deux exigences par une phrase générale qui laisserait l’auditeur choisir lui-même le geste à faire.
+
+Écris pour être dit à l’oral, pas pour être affiché. Une phrase ne doit dépendre ni d’un panneau, ni d’un support, ni d’une liste. Pas de liste de matériel : si un mot ne sert qu’à nommer un objet ou un accessoire sans aider à comprendre l’attention demandée, retire-le. Le message doit rester utilisable pour toutes les personnes qui arrivent, pas devenir une version enfantine séparée.
+
+Ne mentionne aucun programme, horaire, activité, consigne de placement ou ordre de passage : je réserve cela pour après l’accueil et je l’annoncerai moi-même. Donne un seul texte final, dans un français oral simple, sans note d’intention, sans variante et sans m’adresser la parole : ce sont les phrases que je prononcerai.
+
+Avant de le livrer, éprouve-le sur les cas qui le rendraient séduisant mais inutilisable : un enfant qui ne saurait pas quoi surveiller, une formulation qui ferait oublier le danger du parking sombre, une autre qui ferait oublier le temps d’attente pour revoir les étoiles, ou une phrase qui laisserait entendre que le programme est déjà annoncé. Ajuste le texte pour que chacun de ces défauts ne s’y trouve pas. N’ajoute aucun chiffre, aucune durée, aucune cause ou aucun fait que je ne t’ai pas donnés.
+```
+
+</details>
+
+The prompt follows the spoken correction. It asks for a few sentences a child can understand without suggesting they cross the car park in the dark. The author keeps the programme announcement. **Watch for drift:** the prompt also rules out directions on where to stand or who goes first. The draft did not expressly exclude them.
+
+**Exact task, no expansion.** The input and output were identical:
+
+> Recopie mot pour mot : la porte bleue reste fermée.
+
 ## Two design requests, two different permissions
 
 **1.0.0 · Fictional input and actual model output in French.** One high-reasoning DeepSeek V4.1 Flash call through Command Code GOAT, without tools or chat history. Not scored.

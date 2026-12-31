@@ -35,7 +35,17 @@ def exclue(texte):
     """An explicit opt-out also suppresses the recent thread and previous rewrite."""
     return bool(re.search(
         r'\b(?:sans|ignore|oublie|hors|ne |pas de |n.utilise|n.emploie)[^.!?\n]{0,48}'
-        r'\b(?:memoire|souvenirs?|historique|contexte|preferences?)\b', simple(texte)))
+        r'\b(?:memoire|souvenirs?|historique|contexte|preferences?|profil|personnalisation)\b', simple(texte)))
+
+
+def pour_tiers(texte):
+    # « pour ma collègue » et « pour une collègue » ont la même portée.
+    t = ' '.join(simple(texte).replace('œ', 'oe').split())
+    return bool(re.search(
+        r"\b(?:au nom d(?:e|'\w+)|pour le compte d(?:e|'\w+)|autre personne|"
+        r"pour (?:elle|lui|eux|elles|quelqu.un|un tiers)|"
+        r"pour (?:mon|ma|mes|notre|nos|une?|des) "
+        r"(?:amie?|femme|mari|frere|soeur|pere|mere|parent|collegue|cliente?|voisine?)s?)\b", t))
 
 
 def enlever(texte):
@@ -51,7 +61,7 @@ def _unique(pairs):
 def choisir(home, texte):
     """At most two cues from the one matching topic, or nothing on ambiguity."""
     t = simple(texte).strip()
-    if exclue(t) or _SKIP.search(t) or _MARK.strip() in texte:
+    if exclue(t) or pour_tiers(t) or _SKIP.search(t) or _MARK.strip() in texte:
         return ()
     data = home / 'plugin-data'
     dossier = data / 'ameliorer-brouillon'

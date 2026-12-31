@@ -2,6 +2,13 @@ name: Idea · Idée
 description: A need, before any code. · Un besoin, avant tout code.
 labels: [enhancement]
 body:
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy · Confidentialité
+      options:
+        - label: The example is made up. No conversation, real name, identifier or private content. · L'exemple est inventé. Aucune conversation, aucun vrai nom, identifiant ou contenu privé.
+          required: true
   - type: textarea
     attributes:
       label: Situation where you are stuck, made up · La situation qui bloque, inventée

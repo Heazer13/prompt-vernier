@@ -168,6 +168,11 @@ def _comparer(texte: str, original: str) -> list[tuple[Geste, Geste]]:
         proches = [s for s in sources if _vise(g, s, plat[slice(*g.verbe)])]
         # « Toi tu l'envoies pas » n'autorise rien : seul un geste vraiment confié à l'assistant l'autorise.
         interdit = [s for s in proches if g.acteur == 'toi' and s.acteur in ('toi', 'neutre') and s.nie and not g.nie]
+        # Une permission sur un autre objet partage parfois les mêmes destinataires.
+        refus_exact = next((s for s in interdit if g.objets and g.objets == s.objets), None)
+        if refus_exact and not any(s.acteur in ('toi', 'neutre') and not s.nie and s.objets == g.objets for s in proches):
+            ecarts.append((g, refus_exact))
+            continue
         if any((s.acteur == 'neutre' or _meme(s.acteur, g.acteur)) and s not in interdit for s in proches):
             continue
         proches = [s for s in proches if s not in interdit]

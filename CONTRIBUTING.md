@@ -2,7 +2,7 @@
 
 **English** · [Français](CONTRIBUTING.fr.md)
 
-Issues and pull requests are welcome in English or French.
+Issues and pull requests are welcome in English or French. First time? Go to [your first contribution](#first-contribution).
 
 ## Protect yourself first
 
@@ -33,44 +33,105 @@ For anything that changes behaviour, open an issue before the pull request. A pr
 - Declare every borrowed sentence in `ameliorer-brouillon/SOURCES.md`.
 - A new rewriting method is compared with the **raw draft**, blind, on unseen made-up cases, with the decision rule written before the run. A nicer-looking prompt is not a result.
 
-## A first contribution in three minutes
+<a id="first-contribution"></a>
+## Your first contribution: one made-up case
 
-1. Run `python3 -B demo/intent.py` without a key or subscription.
-2. Copy one item in [intent.json](examples/intent.json) and give it a unique `id`. Choose `priority` for a secondary topic, `batch` for a change of method, `coverage` for an omitted topic, or `agency` for a dropped decision or a search handed back to the user. Add a fictional French `draft`, a faithful `keep` and a `reject` that changes one thing.
-3. Run it again. A failure is useful: share the three invented sentences and what you expected the check to catch. Do not weaken the expected outcome to make it pass. Keep the existing cases when proposing a fix.
+You need Git and Python 3.9 or later. No key, no subscription, no app, nothing to install. Nothing is sent to a model. The checks read French, so the sentences are French.
 
-### Your first test: keep actions conditional
-
-Try the `condition` case in a disposable copy. Replace `reject` with the `keep` text and expect a failure on `condition / reject`. Restore it and all twelve checks should pass. When proposing a new rule, include both a case where an instruction is permitted and one where it is not. Use fictional French inputs only, even if your own draft could be partially masked.
+**1. Start from a clean copy.** Fork the repository on GitHub, clone your fork, then in its folder:
 
 ```bash
-"/Applications/Hermes Agent.app/Contents/Resources/agent-payload/venv/bin/python" -IB tests/test_service.py T15Contraste
+git switch -c case/affiche
+python3 -B demo/intent.py
 ```
 
-Use the Python shipped with Hermes: its HTTP client is required even for the local test server. No account is used. Check the meaning, not just words: repeating the condition at the end does not undo an unconditional first sentence.
+The last line starts with `OK:`.
 
-## Three useful counterexamples
+**2. Invent a draft, an expected version and a close counterexample.**
 
-Run the service tests with `T142Sens` as the last argument. An unknown definition must stay open. A specific permission does not waive later consent. Asking which workshops are open and at what times is not the same as asking only for hours. Include a passing counterexample too, such as a labelled hypothesis, an explicit permission, or a spoken correction that supersedes the first request.
+| Field | Sentence | Meaning |
+| --- | --- | --- |
+| `draft` | `Si je valide, publie l’affiche de la chorale.` | If I approve, publish the choir poster. |
+| `keep`: expected | `Publie l’affiche de la chorale seulement si je valide.` | Publish only if I approve. |
+| `reject`: not expected | `Publie l’affiche de la chorale. Si je valide, fais-le.` | Publish. If I approve, do it. |
+
+The words barely change, but the last one gives the order before the condition.
+
+**3. Add the case.** In [examples/intent.json](examples/intent.json), add a comma after the last `}`, then paste this block before the closing `]`:
+
+```json
+  {
+    "id": "affiche",
+    "check": "agency",
+    "draft": "Si je valide, publie l’affiche de la chorale.",
+    "keep": "Publie l’affiche de la chorale seulement si je valide.",
+    "reject": "Publie l’affiche de la chorale. Si je valide, fais-le."
+  }
+```
+
+Run `python3 -B demo/intent.py` again. You see `✓` next to `keep`, `⚠` next to `reject` (the alert you expected), and one more pair in the final `OK:` line.
+
+**4. Check that your case can fail.** Temporarily copy the `keep` sentence into `reject` and run again. It must stop with `Unexpected result: affiche / reject`. Put the original `reject` back.
+
+**5. Send it.** Check the whole project, look at your change, then commit only that file:
+
+```bash
+python3 -B scripts/check.py
+git diff
+git add examples/intent.json
+git commit -m "Test: approval comes before publishing"
+git push -u origin case/affiche
+```
+
+Open the pull request from your fork and fill in the template. A passing case that protects a behaviour needs no issue first. Choose your own sentences and `id` for a real contribution if `affiche` is already there.
+
+### When your own case does not behave
+
+`check` says what to look for: `agency` (a dropped decision or condition, or a search handed back to you), `coverage` (a forgotten topic), `priority` (a secondary topic promoted) or `batch` (a lost change of method).
+
+| `demo/intent.py` says | Meaning | What to do |
+| --- | --- | --- |
+| `Unexpected result: … / keep` | False alarm on a faithful version | Open a **Bad rewrite** issue with your three sentences |
+| `Unexpected result: … / reject` | The betrayal goes unnoticed | Same |
+| `…: detector not reached` | Your draft does not trigger `priority` or `batch` | Compare with the existing case of that name |
+
+Do not change the expected result to make it pass. A failing case belongs in the issue; the pull request comes with the fix and the case together. These checks judge the sentences you wrote, not what a model will produce: a bad rewrite seen in the app is worth an issue even if the script flags it.
+
+### Harder counterexamples
+
+The service tests hold more pairs. An unknown definition must stay open (`T142Sens`). A specific permission does not waive later consent. Asking which workshops are open and at what times is not asking only for hours. For a new rule, add both a case that is allowed and one that is not, such as an explicit permission or a spoken correction that replaces the first request.
 
 ## Tests
 
-No key is needed. Run what matches your change, and say what you ran.
+No key is needed. Before a pull request:
+
+```bash
+python3 -B scripts/check.py
+```
+
+It runs the project's tests and reproducible examples in a temporary environment, away from your Hermes profile. If you changed the interface, also run:
+
+```bash
+python3 -B scripts/check.py --ui
+```
+
+`--ui` adds the interface bench (headless Chrome, fake host). It needs Node, Chrome and the development packages to be present already: it installs nothing and fails if they are missing. To get the packages, in your clone only:
+
+```bash
+npm install --no-save esbuild playwright-core react react-dom nanostores @nanostores/react
+```
+
+To run one part on its own:
 
 ```bash
 python3 -B demo/demo.py
 python3 -B tests/test_install.py
-"/Applications/Hermes Agent.app/Contents/Resources/agent-payload/venv/bin/python" -IB tests/test_service.py
-```
-
-Interface bench (headless Chrome, fake host). The packages come from npm, in your clone only:
-
-```bash
-npm install --no-save esbuild playwright-core react react-dom nanostores @nanostores/react
 node tests/barre.test.mjs
 ```
 
-`MODULES`, `CHROME`, `PLUGIN` and `CAPTURES` point to other locations. `SOURCES` and `OPTIMIZER_ORIGINAL` let `test_service.py` compare borrowed text with local copies of the original projects.
+The service tests need the HTTP client of the Python shipped inside the Hermes Agent app (`Contents/Resources/agent-payload/venv/bin/python`), even for their local test server. Set `HERMES_PY` to that file, then run `"$HERMES_PY" -IB tests/test_service.py`. Add a class name such as `T142Sens` or `T15Contraste` to run only that group.
+
+With `node tests/barre.test.mjs`, the variables `MODULES`, `CHROME`, `PLUGIN` and `CAPTURES` point to other locations. `SOURCES` and `OPTIMIZER_ORIGINAL` let `test_service.py` compare borrowed text with local copies of the original projects.
 
 ## Pull request
 

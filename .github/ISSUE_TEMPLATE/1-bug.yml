@@ -3,10 +3,11 @@ description: The button, the install or the undo does not behave as described. �
 labels: [bug]
 body:
   - type: checkboxes
+    id: privacy
     attributes:
       label: Privacy · Confidentialité
       options:
-        - label: No real draft, conversation, key, log or personal screenshot. Everything is made up. · Rien de réel, tout est inventé.
+        - label: Everything is made up. No conversation, real name, identifier, private content, key, log or screenshot of my app. · Tout est inventé. Aucune conversation, aucun vrai nom, identifiant, contenu privé, clé, journal ou capture de mon application.
           required: true
   - type: textarea
     attributes:
@@ -19,6 +20,10 @@ body:
       description: Copy the message shown by the button, if any. · Recopie le message de la barre, s'il y en a un.
     validations:
       required: true
+  - type: textarea
+    attributes:
+      label: Closest case that works, if you found one · Le cas voisin qui marche, si tu en as un
+      description: Change one thing only, for example a shorter draft or another button. Made up too. · Change une seule chose, par exemple une dictée plus courte ou un autre bouton. Inventé aussi.
   - type: input
     attributes:
       label: macOS, Hermes Desktop and plugin versions · Versions

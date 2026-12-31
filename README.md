@@ -2,21 +2,23 @@
 
 **English** · [Français](README.fr.md)
 
-**Make a rough draft more useful without leaving Hermes Desktop.** Dictate in French, click **✨ Améliorer**, then switch between **Original** and the rewrite. Nothing goes into the chat until you send it.
+**Turn a rough French draft into a working brief without sending it.** For an open task, ask for the work itself and a way to check it. For an exact copy, keep the wording. Click **✨ Améliorer** in Hermes Desktop, then compare with **Original**.
 
-`1.1.1` · macOS · French interface · Command Code GOAT for live rewrites · Offline demo without a key
+`1.3.0` · macOS · French interface · Command Code GOAT for live rewrites · Offline demo without a key
 
-**New: opt-in local cues.** For example, associate “poterie” with a beginner audience and a print handout. After rewriting, the button adds the cues to your draft and shows **🧠 Mémoire**. No preset profile. [Set up local memory](INSTALLATION.md#memory).
+**[Install](INSTALLATION.md) · [Check your setup](INSTALLATION.md#local-check-without-an-api-key) · [Compare two texts offline](#compare-two-prompts-without-hermes)**
 
-**Benchmarks cover 1.0.0 only.** [See results and limitations](EVALUATION.md).
+### An actual rewrite of a made-up request
 
-**What one click changes**
-
-> **Before:** Suggest palettes for the living room. For the library model, you can change the wood.
+> **Before:** Help me design a workshop on recognising birdsong.
 >
-> **After:** Suggest palettes for the living room. Show what sets them apart so I can decide. Use the same lighting and framing to separate the effect of colour from the effect of light. For the library model, you can change the wood.
+> **After, excerpt:** Have me tell two similar sounds apart in a blind test. Isolate the detail that distinguishes them. Then change the individual bird or the background noise to check that I’m not just memorising the file.
 
-The rewrite adds a way to compare colours without extending permission to change the wood beyond the model. English translation of a [real run on a fictional French draft](FIELD-NOTES.md). Rewrites can still shift meaning. [Results and limitations](EVALUATION.md).
+The prompt also asks for instructions to say aloud, recordings to prepare and a deceptive example to distinguish similar songs. This is a translation. [See the whole French output and what went too far](FIELD-NOTES.md#workshop).
+
+**Across ten new requests, Vernier scored 0.15 points below the strongest reference on prompts.** On the nine complete cases, answers scored lower on average than answers to the unedited input. An experimental variant performed worse still on answers and is not included. [Results, failures and limitations](EVALUATION.md).
+
+**Opt-in local cues.** For example, associate “poterie” with a beginner audience and a print handout. After rewriting, the button adds the cues to your draft and shows **🧠 Mémoire**. No preset profile. [Set up local memory](INSTALLATION.md#memory).
 
 [Run the counterexamples](#local-check) · [Real outputs and caveats](FIELD-NOTES.md) · [Install or roll back](INSTALLATION.md) · [Contribute](CONTRIBUTING.md)
 
@@ -31,6 +33,30 @@ python3 -B demo/demo.py
 ```
 
 No install, no network, no account. You see what would be sent, the gate code kept on your Mac, and an invented action rejected by the checks. The model reply is simulated: this demo says nothing about rewrite quality.
+
+## Compare two prompts without Hermes
+
+```bash
+python3 -IB scripts/compare.py --example
+```
+
+In `--example` mode, expect no flag under `keep` and a condition warning under `reject`. Exit `0` means the demo caught the expected difference.
+
+“Send the programme **if you can**” can become “**Send the programme.** If possible, do it.” The condition is still on the page, but the first sentence is already an order. The French example flags the condition (`scope` in JSON): check who may act and under what conditions.
+
+To try your own pair, save two French texts as a JSON file **outside the repository**:
+
+```json
+{"draft":"Le devis est de 48 euros.","rewrite":"Le devis est de 84 euros."}
+```
+
+```bash
+python3 -IB scripts/compare.py --json < ../pair.json
+```
+
+With `--json`, the sample quote above should flag `missing` and `added`: 48 is gone and 84 is new.
+
+The command reads stdin. It contacts no service and returns categories, not the input texts. Exit `1` means review a flag, `0` means no flag was detected and `2` means the check could not run. Limit: 60,000 characters per text and 1 MB of JSON. This is a subset of Vernier’s checks, not a model score or proof of fidelity. Use a fictional equivalent when reporting a problem.
 
 ## Local check
 

@@ -24,9 +24,9 @@ N'écrit rien. Indique s'il s'agirait d'une pose ou d'une mise à jour, et où.
 ## 2. Installer
 
 ```bash
-python3 -B scripts/install.py install --apply
-hermes plugins validate ~/.hermes/plugins/ameliorer-brouillon
-hermes -p default plugins enable ameliorer-brouillon
+python3 -B scripts/install.py install --apply &&
+  hermes plugins validate ~/.hermes/plugins/ameliorer-brouillon &&
+  hermes -p default plugins enable ameliorer-brouillon
 ```
 
 `validate` doit réussir. Si un contrôle échoue, n’active pas le module : vérifie la version d’Hermès et consulte les [limites](LIMITS.fr.md).
@@ -47,7 +47,7 @@ Si la ligne existe, ne la duplique pas. Si le fichier n’existe pas, crée-le e
 
 1. Quitte Hermès (`⌘Q`) et rouvre-le.
 2. Dans **Capacités › Plugins**, le module et son interface de bureau doivent être activés tous les deux.
-3. Survole **✨ Améliorer** : l’aide doit indiquer **Prompt Vernier 1.1.1 · Command Code**.
+3. Survole **✨ Améliorer** : l’aide doit indiquer **Prompt Vernier 1.3.0 · Command Code**.
 4. Tape un texte inventé, clique sur **✨ Améliorer**, puis sur **Original** : ton texte doit revenir à l'identique.
 
 | Tu vois | Fais ceci |
@@ -57,7 +57,22 @@ Si la ligne existe, ne la duplique pas. Si le fichier n’existe pas, crée-le e
 | « Command Code n’est plus connecté sur ce Mac » | Vérifie la ligne de la clé dans `~/.hermes/.env` |
 | Une alerte sur une interface « posée à la main » | Déplace ailleurs `~/.hermes/desktop-plugins/ameliorer-brouillon`, puis rouvre Hermès |
 
+## Diagnostic local sans clé
+
+```bash
+python3 -B scripts/doctor.py
+python3 -B scripts/doctor.py --json
+```
+
+Compare les fichiers attendus dans le dépôt, le module installé et la copie d’interface d’Hermès. La réponse `ok` signifie qu’ils concordent, **pas** que l’extension est activée ou que le compte répond. Les fichiers supplémentaires ne sont pas examinés. Le diagnostic utilise `HERMES_HOME` si cette variable est définie ; vérifie qu’il s’agit du même dossier que celui de l’application. Un lien sur ce dossier lui-même est suivi, contrairement aux liens vers les fichiers contrôlés en dessous.
+
+Code `0` : fichiers attendus identiques. `1` : installation absente ou à corriger. `2` : contrôle impossible. La sortie JSON ne contient ni chemin personnel, ni clé, ni texte du brouillon. Pour un signalement, donne le statut et les codes plutôt que le journal d’installation.
+
+Le bouton vise le profil `default` sur la machine locale. Si cette route manque, il te le dit et conserve le brouillon. Il ne se rabat pas sur un autre profil ou sur une machine distante. Vérifie que le profil par défaut est disponible en local puis réessaie.
+
 ## Mettre à jour
+
+Si le script est interrompu, relance la même commande. Pour abandonner une mise à jour interrompue, vérifie d’abord `restore` sans `--apply`. Les nouvelles sauvegardes permettent de détecter les fichiers attendus modifiés ou manquants avant la restauration. Les reçus des anciennes versions ne contiennent pas ces empreintes ; le script te prévient. Ne lance pas deux poses en même temps.
 
 Récupère le dépôt plus récent et refais l'étape 2. La relancer sur les mêmes fichiers ne change rien.
 

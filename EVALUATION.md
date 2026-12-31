@@ -1,5 +1,75 @@
 # Does the click help? / Le clic aide-t-il ?
 
+## 1.3.0 · Prompt quality and answer quality / Qualité du prompt et de la réponse
+
+**Prompts: 10 cases. Answers: only 9 complete cases, descriptive only.** One downstream answer hit the output limit on all three attempts. The study could not qualify B. No missing value was estimated.
+
+**Shipped: Vernier A.** A is the previously deployed rewrite method; B is an alternative that varies the brief based on how much the writer has specified. The release includes the selected method plus reliability fixes. No general improvement in answers is guaranteed.
+
+**Prompts : 10 cas. Réponses : 9 dossiers complets, résultats descriptifs uniquement.** Une réponse en aval a atteint la limite de génération aux trois essais. L’étude ne permet pas de retenir B. Aucune valeur manquante n’est estimée.
+
+**Méthode livrée : Vernier A.** A est la méthode déjà utilisée sur le poste de test. B est une variante qui adapte la consigne au niveau de précision de la demande. Les correctifs de fiabilité sont distincts du choix de méthode. Aucune garantie de gain général sur les réponses.
+
+| Rewrite / Réécriture | Prompt / 10 | Answer / Réponse / 10 (9 cases / cas) |
+|---|---:|---:|
+| Vernier B | 8.375 | 7.917 |
+| Prompt Master | 7.750 | — |
+| **Vernier A** | 7.600 | 8.361 |
+| Sharpen | 7.575 | — |
+| Be Ambitious | 7.500 | — |
+| Master Prompt Mod | 7.275 | — |
+| Prompt Optimizer | 7.150 | — |
+
+**Answer without a rewrite / Réponse sans réécriture : 9.069/10.** Not a rating of the writer or of any dictation tool. / Il ne s’agit pas d’une note de la personne ni du logiciel de dictée.
+
+| Vernier A compared with / Vernier A face à | Wins / Gains | Ties / Égalités | Losses / Pertes |
+|---|---:|---:|---:|
+| Prompt · Prompt Master | 6 | 1 | 3 |
+| Answer · no rewrite / Réponse · sans clic | 1 | 5 | 3 |
+
+| Briefs / Demandes | A · Answer / Réponse | B · Answer / Réponse | No click / Sans clic |
+|---|---:|---:|---:|
+| 6 of 7 detailed / 6 détaillées sur 7 | 8.667 | 7.875 | 9.146 |
+| 3 open / ouvertes | 7.750 | 8.000 | 8.917 |
+
+**What happened / Ce qui s’est passé**
+
+B scored higher on prompts but lower than A on answers in both paired runs. We kept A. Both trail the unedited input on mean answer quality in these nine cases. A helped with a revision schedule but overcomplicated a mediation agreement. A mystery rubric required a theft; both methods sometimes yielded an accident. Neither the brief nor the case file explicitly ruled that out. We kept the original penalty. Another answer turned a request for caution into a definitive refusal even though the draft had not been rewritten.
+
+B obtient de meilleures notes sur les prompts mais de moins bonnes réponses que A sur chacun des deux passages disponibles en commun. Nous conservons A. Les deux méthodes restent en dessous du texte initial pour la réponse moyenne sur ces neuf cas. A aide sur le planning de révision, mais alourdit un accord de médiation. Sur une énigme, le barème exigeait un vol : les deux méthodes ont parfois proposé un accident. La consigne et le dossier ne l’excluaient pas formellement. Nous gardons néanmoins la pénalité initiale. Un autre texte de réponse transforme une demande de prudence en refus définitif : le brouillon avait été restitué sans changement.
+
+**A click includes its failures.** A returned 7 rewrites out of 10; two were rejected by local checks and one timed out. B returned 9 out of 10; one timed out. In these cases the original draft went forward unchanged, counting as a tie against unedited input. Median wall time for all attempts under concurrent benchmark load: 89.7 s (A) and 71.7 s (B). This is not a prediction for an individual click. The selected method’s accepted prompts ranged from 500 to 763 words. No points were awarded for length.
+
+**Les échecs du clic sont inclus.** A a produit 7 réécritures sur 10 : deux refus locaux et un dépassement de délai. B en a produit 9 sur 10 : un dépassement de délai. Dans ces cas le texte initial reste dans le champ et compte comme une égalité face au témoin. En charge, médiane des dix essais : 89,7 s (A) et 71,7 s (B), pas une prévision pour un clic isolé. Les prompts acceptés de la méthode retenue font de 500 à 763 mots. Aucune prime à la longueur.
+
+<details>
+<summary>How to read the test · Comment lire le test</summary>
+
+Ten new fictional French requests, seven detailed and three open. One prompt per method per case. DeepSeek V4.1 Flash, high reasoning through Command Code. Five single-click adaptations, not the interactive applications: no follow-up interview, visible plan or optional project lookup. Master Prompt Mod uses Be Ambitious. These are not five independent models. No personal cues or chat history. Only the answering model saw the case file, and only answer judges had the grading criteria. Two answers requested per distinct input for A, B and the original, not for the five references: “—” means not measured. Same input in the same case and pass shares a response and a score. No tools. Kimi K3.2 Flash and Qwen 3.8 Flash graded anonymised texts in opposite orders; style can still reveal a method. Two draws do not turn ten cases into twenty.
+
+Dix demandes inédites fictives en français, sept détaillées et trois ouvertes. Un prompt par méthode et par cas. DeepSeek V4.1 Flash, réflexion élevée via Command Code. Cinq adaptations au clic et non les logiciels interactifs complets : ni entretien, ni plan visible ni recherche facultative dans le projet. Master Prompt Mod reprend Be Ambitious. Pas de repères personnels ni de fil. Le réécriveur n’avait pas accès au dossier. Le destinataire recevait ce dossier sans les critères des juges. Deux réponses demandées pour chaque entrée distincte parmi A, B et le texte initial, aucune pour les cinq autres méthodes dans cette série (« — »). Un même texte dans un même cas et un même passage reçoit la même réponse et la même note. Aucun outil. Kimi K3.2 Flash et Qwen 3.8 Flash ont noté des textes anonymes dans des ordres opposés, avec un risque de reconnaissance du style. Les deux passages ne font pas vingt cas.
+
+- **Prompt:** fidelity 3, task-specific expertise 4, testable outcome 2, usability 1. **Answer:** request and constraints 2, case-specific criteria 6, practical use 2. Average per case across judges and, for answers, both runs. Differences below half a point in either direction count as ties.
+- **Prompt :** fidélité 3, expertise propre à la tâche 4, résultat vérifiable 2, utilisabilité 1. **Réponse :** consigne et contraintes 2, critères du dossier 6, usage réel 2. Moyenne par cas sur les deux juges et, pour les réponses, les deux passages. Un écart strictement inférieur à un demi-point vaut égalité.
+- **Selection:** B needed prompts within 0.5 of A and the strongest reference or better, a 0.25-point gain and more wins than losses on detailed answers versus A, no mean drop on either detailed pass, higher overall answer means and more wins than losses against both A and unedited input, with no confirmed critical drift. Otherwise keep A. B vs A answers, wins / ties / losses: 2 / 5 / 2.
+- **Choix écrit avant le test :** B devait rester à un demi-point près de A et de la meilleure référence ou faire mieux sur les prompts. Sur les réponses détaillées : au moins 0,25 point de gain et plus de gains que de pertes contre A, sans baisse moyenne sur aucun des deux passages. Sur l’ensemble des réponses : moyenne supérieure et plus de gains que de pertes contre A et contre le texte initial, aucun glissement grave confirmé. Sinon conserver A. Gains / égalités / pertes de B face à A sur les réponses : 2 / 5 / 2.
+
+The first answer on the incomplete case and its ratings are retained but excluded from both answer averages. Scores count individual grades, including ties on duplicate texts.
+
+La première réponse du dossier incomplet et ses notes sont conservées mais écartées des moyennes des deux passages. Le total inclut les notes identiques attribuées aux textes identiques.
+
+80 prompt entries · 51 completed answer generations out of 52 planned · 274 scores · 5 interrupted calls logged separately · 1 malformed grading batches kept out. Incomplete calls were retried with the same input, never to replace a valid output. Scores measure completed answers, not first-attempt availability. The blind prompts were checked by offline replay on both packages: this checks which requests went out and which rewrites would be shown, not another model run. Raw study material is not bundled.
+
+80 entrées de prompts, 51 générations de réponses complètes sur 52 prévues et 274 notes. Interruptions de service journalisées à part : 5. Lots de notation hors format écartés : 1. Reprises à demande identique, jamais de remplacement d’une réponse valide. Les notes portent sur les réponses complètes, pas sur la fiabilité du premier essai. Les dix sorties de la méthode choisie ont été rejouées hors ligne sur les deux éditions : mêmes demandes au modèle et mêmes résultats destinés au champ, sans nouveau tirage. Les pièces brutes de l’épreuve restent hors du dépôt.
+
+</details>
+
+### Earlier comparison with 1.1.1 / Comparaison précédente avec la 1.1.1
+
+On **ten other fictional drafts**, A averaged **8.850** for prompts, versus **5.800** for the public 1.1.1 method and **8.025** for the strongest reference, Sharpen. A beat 1.1.1 on all ten. Answer means on one pass: A 9.000, 1.1.1 8.900, unedited input 9.125. One answer from the Master Prompt Mod adaptation hit the generation limit and was unavailable. The comparison is not complete across all methods. The same prompts and their handling were checked by offline replay on both release packages. Different cases, different trials: do not pool or subtract the scores.
+
+Sur **dix autres dictées fictives**, A obtient **8,850** sur les prompts contre **5,800** pour la méthode de la version publique 1.1.1 et **8,025** pour la meilleure référence, Sharpen. A bat la 1.1.1 sur les dix dictées. Réponses sur un passage : A 9,000, 1.1.1 8,900, texte sans clic 9,125. Une réponse de l’adaptation de Master Prompt Mod a atteint la limite de génération et manque à l’appel. La comparaison des réponses n’est donc pas complète sur toutes les méthodes. Les demandes au modèle et les prompts rendus ont été vérifiés par rejeu hors ligne sur les deux éditions. Ces deux séries portent sur des cas différents : ne pas fusionner les notes ni interpréter leur différence comme une évolution.
+
 ## 1.1.1 · Local cues / Repères locaux
 
 The tests exercise topic matching, opt-out, provider input and draft restoration. They do not measure answer quality. The scores below are for the previous release only.

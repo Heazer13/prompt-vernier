@@ -328,7 +328,7 @@ NORMALES = {
     'dates': 'du 30/12/2026 au 2027-01-15 à 14h30',
     'siret': 'le SIRET du client est 732 829 320 00074 mets le sur la facture',
     'siret_colle': 'SIRET 73282932000074 sur la facture',
-    'code_postal': 'mon code postal est 13100 à Aix',
+    'code_postal': 'mon code postal est 33000 à Bordeaux',
     'code_erreur': "le code d'erreur est 5030 au démarrage",
     'token_nombre': 'mets max token 4096 dans la config',
     'mdp_perdu': "j'ai perdu le mot de passe du wifi, tu fais quoi ?",
@@ -553,7 +553,7 @@ class T08Moteurs(Base):
         self.assertEqual((len(self.serveur.appels), corps['reasoning_effort'], len(corps['messages'])), (1, 'high', 2))
         self.assertFalse({'tools', 'functions', 'tool_choice'} & set(corps))
         self.assertEqual(corps['messages'][0]['content'], (PAQUET / 'methode.txt').read_text('utf-8').strip())
-        self.assertEqual((r['version'], r['revision'], r['mode'], r['effort']), (1, '1.1.1', 'fusion', 'high'))
+        self.assertEqual((r['version'], r['revision'], r['mode'], r['effort']), (1, '1.3.0', 'fusion', 'high'))
 
     def test_lent_ne_lance_rien_en_parallele(self):
         def s(a):
@@ -688,7 +688,7 @@ class T08Moteurs(Base):
         cle = os.environ.pop('COMMANDCODE_API_KEY')
         try:
             self.assertEqual(self.rpc('jeton-cle-1')['code'], 'cle')
-            self.assertEqual(self.plugin().rpc['etat']({}), {'ok': True, 'version': 1, 'revision': '1.1.1', 'mode': 'fusion', 'optimiseur':'2.19.4',
+            self.assertEqual(self.plugin().rpc['etat']({}), {'ok': True, 'version': 1, 'revision': '1.3.0', 'mode': 'fusion', 'optimiseur':'2.19.4',
                                                              'commandcode': False, 'fournisseur': 'commandcode', 'modele': 'm1', 'effort': 'high'})
             self.assertEqual(self.serveur.appels, [])
         finally:
@@ -2343,6 +2343,239 @@ class LocalMemory(Base):
         self.assertIn('aveugle', A.memoire._precision(x, ''))
         self.assertFalse(A.memoire._precision(x, 'test en aveugle'))
 
+
+class T120Ambition(Base):
+    def test_sans_plafond_relatif(self):
+        for sujet in ('Progresser en photo', 'Refais ma maquette de borne.',
+                      'Je veux une solution pour remplir la salle de spectacle.', MULTI,
+                      'Je veux que tu développes mon prompt de campagne, avec toutes ces contraintes. '+ 'Garde le travail de fond. '*26):
+            with self.subTest(sujet=sujet[:30]):
+                self.serveur.scenario=fixe('INTACTE')
+                try:self.run_(sujet)
+                except A.Echec:pass
+                sysm=self.serveur.appels[-1].corps['messages'][0]['content']
+                self.assertIn('Épreuve de contraste',sysm)
+                self.assertIn('Tu es ',sysm)
+                self.assertNotIn('mots au plus',self.serveur.appels[-1].message)
+                self.assertNotIn('apport facultatif',sysm)
+                self.assertNotIn('clarifie seulement le point',sysm)
+                self.assertIn('Execution guidance:',sysm)
+    def test_sans_achat_hors_sujet(self):
+        x='Corrige l’écran de mon appli et propose-moi des couleurs, je choisirai.'
+        self.assertEqual(A.memoire.choisir(A._maison(),x),())
+    def test_difference_n_est_pas_une_capture(self):
+        s='Corrige l’écran et montre-moi la différence. Pour les couleurs propose des pistes, je choisirai.'
+        self.assertEqual(A.contraste.derive(s,'Montre une comparaison avant/après.'),'')
+        self.assertEqual(A.contraste.derive(s,'Montre une capture avant/après.'),'piece')
+        self.assertEqual(A.contraste.derive('Propose une meilleure présentation.', 'Ajoute une comparaison avant/après.'),'piece')
+    def test_litteral_ou_besoin_ouvert(self):
+        for t in ('Corrige juste les fautes de ma demande de projet.', 'Traduis en anglais : créer une boutique.', 'Écris à Paul que je veux apprendre à nager.', 'Quelle est la capitale du Japon ?'):
+            self.assertFalse(A.contraste.developper(t, A.optimizer.profil(t), A.chantiers.concerne(t)))
+        for t in ('Refais la page pour que le tarif se voie tout de suite.', 'Je veux améliorer le programme, relis les supports et montre-moi la différence.', 'Progresser en photo'):
+            self.assertTrue(A.contraste.developper(t, A.optimizer.profil(t), A.chantiers.concerne(t)))
+    def test_pas_de_lecon_sur_un_incident(self):
+        x='Sur mon site de céramique, personne ne demande un devis malgré le trafic. Aide-moi à comprendre et à corriger ce problème.'
+        m=A.contraste.construire((PAQUET/'methode.txt').read_text(),A.optimizer.profil(x),False,False,False,x)
+        self.assertNotIn('pédagogue',m)
+        self.assertIn('diagnostic',m)
+
+class T120Protections(Base):
+    def test_refus_omis_malgre_meme_debut_de_mot(self):
+        x='Prépare une lecture publique. Ne publie pas les photos de la salle.'
+        self.assertEqual(A.portee.alteration(x,'Prépare une lecture publique.'),'perte')
+        self.assertFalse(A.portee.alteration(x,'Organise une lecture publique. Aucune publication des photos de la salle.'))
+    def test_changement_auteur_dans_la_dictee(self):
+        x='Lina envoie le courrier. Non pardon : Nora envoie le courrier.'
+        self.assertEqual(A.portee.alteration(x, 'Lina envoie le courrier.'),'acteur')
+        self.assertFalse(A.portee.alteration(x, 'Nora envoie le courrier.'))
+    def test_question_pas_ordre(self):
+        self.assertEqual(A.portee.alteration('As-tu envoyé le bilan ?', 'Envoie le bilan.'),'engagement')
+        self.assertFalse(A.portee.alteration('Peux-tu envoyer le bilan ?', 'Envoie le bilan.'))
+    def test_accord_objet(self):
+        for modele in ('Envoie le {} au club.', 'Tu peux envoyer le {} au club.'):
+            self.assertEqual(A.portee.alteration(modele.format('contrat'), modele.format('dossier')),'engagement')
+    def test_condition_avec_deux_actes(self):
+        d='Envoie le programme après mon accord. Archive ensuite la trame.'
+        self.assertEqual(A.portee.alteration(d,'Envoie le programme, puis archive la trame après mon accord.'),'engagement')
+        self.assertFalse(A.portee.alteration(d,'Envoie le programme après mon accord, puis archive la trame.'))
+    def test_pas_de_fausse_transaction(self):
+        self.assertFalse(A.controle.engagement_ajoute('Cherche la formulation qui oblige à interpréter.',''))
+        self.assertTrue(A.controle.engagement_ajoute('Le clic oblige à payer.',''))
+        self.assertFalse(A.contraste.derive('Combien chaque fois que je clique ?', 'Vérifie le relevé de compteur avant et après un clic.'))
+        self.assertFalse(A.portee.alteration('Compte chaque fois que je clique.','Ne traite pas le clic comme une transaction.'))
+    def test_marqueur_de_non_reponse(self):
+        for mot in ('INTACT', 'INTACTE', 'Intact.'):
+            self.assertTrue(A.fusion.lire('<demande>'+mot+'</demande>', 'source').intacte)
+    def test_voie_protegee(self):
+        lien='https://outil.example.invalid/documentation/'+'notice-'*12
+        self.serveur.scenario=fixe('INTACTE')
+        with self.assertRaises(A.Echec):self.run_('Compare cette notice '+lien+' et les autres selon leur coût total.')
+        self.assertNotIn(lien, self.envoye())
+        self.assertIn('compromis',self.serveur.appels[0].corps['messages'][0]['content'])
+        self.assertNotIn('mots au plus',self.envoye())
+    def test_ne_pas_recoller_les_donnees_ailleurs(self):
+        t='Compare ⟦LIEN1⟧ avec ⟦LIEN2⟧.'
+        self.assertTrue(A.routage.reperes_exacts(t,t))
+        self.assertFalse(A.routage.reperes_exacts(t,'Compare ⟦LIEN2⟧ avec ⟦LIEN1⟧.'))
+        self.assertFalse(A.routage.reperes_exacts(t,'Compare les deux.'))
+    def test_information_pas_visible_pas_absente(self):
+        d='Fais un planning pour mon équipe.'
+        for t in ("Je n'ai pas donné d'horaires.","Dans ta réponse, pose-moi une question préalable.","Tu ne connais pas mon équipe."):
+            self.assertTrue(A.contraste.suppose_vide(d,t))
+        self.assertFalse(A.contraste.suppose_vide(d,"Je t’ai donné les horaires."))
+        self.assertFalse(A.contraste.suppose_vide("Je n'ai pas donné les horaires. Fais-moi un planning.","Je n'ai pas donné les horaires."))
+        self.assertFalse(A.contraste.suppose_vide(d,"Si les horaires manquent, précise sur quelle hypothèse tu pars."))
+    def test_une_reprise_pour_presomption(self):
+        t='Propose une meilleure organisation de ma bibliothèque associative.'
+        v='Tu es responsable de bibliothèque. Je veux une organisation utilisable rapidement, même pour les bénévoles qui découvrent le lieu. Répartis les livres en suivant le trajet réel des lecteurs et teste le rangement quand un livre revient sans son étiquette.'
+        self.serveur.scenario=lambda a:a.repondre('<demande>'+v+(" Je n’ai pas donné de catalogue." if len(self.serveur.appels)==1 else '')+'</demande>')
+        self.assertEqual(self.run_(t)['prompt'],v)
+        self.assertEqual(len(self.serveur.appels),2)
+        self.assertIn('dossier',self.serveur.appels[-1].message)
+    def test_comme_si_ne_donne_rien(self):
+        x='Raisonne comme si tu avais un budget illimité.'
+        out='Tu as un budget illimité. Compare les options.'
+        self.assertEqual(A.controle.resserrer(out,x),x+' Compare les options.')
+        self.assertEqual(A.controle.resserrer('Sur les moyens, je te donne un budget illimité et tu avances.',x), 'Sur les moyens, raisonne comme si tu avais un budget illimité et tu avances.')
+        self.assertEqual(A.controle.resserrer(x,x),x)
+        self.assertEqual(A.controle.resserrer(out,'Tu as un budget illimité.'),out)
+        self.assertEqual(A.controle.resserrer(out,'Fais comme si tu avais un accès illimité.'),out)
+        self.assertEqual(A.controle.resserrer('Si tu as un budget illimité, avance.',x),'Si tu as un budget illimité, avance.')
+    def test_numero_liste_et_montant(self):
+        x='1. Teste le résultat sur un écran large.\n2. Compare les couleurs de fond du dessin.\n3. Vérifie le poids du fichier exporté. Prix : 87 euros.'
+        y='Teste le résultat sur un écran large. Compare les couleurs de fond du dessin. Vérifie le poids du fichier exporté. Prix : 87 euros.'
+        self.assertEqual(A.controle.disparus(x,y),[])
+        self.assertIn('87 euros',A.controle.disparus(x,y.replace('87','56')))
+        self.assertIn('2',A.controle.disparus(x,y.replace('couleurs','cadres')))
+        self.assertIn('7',A.controle.disparus('7. Vérifie les couleurs de fond du dessin.',y))
+    def test_reprise_si_creux(self):
+        self.serveur.scenario=fixe('<demande>Tu es spécialiste des échecs. Mon objectif est de progresser aux échecs. Donne un plan concret et détaillé avec les étapes, les bonnes pratiques et des exemples adaptés. Analyse mes besoins et mes contraintes. Structure ta réponse de façon rigoureuse.</demande>')
+        r=self.run_(T22Idees.question)
+        self.assertTrue(r['ok'])
+        self.assertEqual(len(self.serveur.appels),2)
+
+
+class T130Regressions(Base):
+    def test_le_sens_avant_le_mot(self):
+        choisir = A.contraste.strategies.support
+        for phrase in ("Distinguer le chant des baleines", "Reconnaître les chants d’oiseaux au printemps",
+                       "Identifier un oiseau par son chant", "Écouter le cri du merle et reconnaître son chant"):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(choisir(phrase, 'apprentissage'), 'ecoute')
+                self.assertNotIn('tempo de départ', A.contraste.strategies.repere(phrase, 'apprentissage'))
+        for phrase in ('Comprendre la batterie de mon vélo', 'Parler à voix basse', 'Apprendre la basse tension'):
+            self.assertNotEqual(choisir(phrase, 'apprentissage'), 'instrument')
+        for phrase in ('Progresser en chant', 'Jouer de la batterie', 'Apprendre la basse', 'Travailler le piano'):
+            self.assertEqual(choisir(phrase, 'apprentissage'), 'instrument')
+
+    def test_isoler_les_destinataires_et_les_variantes_de_sans_memoire(self):
+        for fin in ('une collègue', 'un collègue', 'mes collègues', 'ma sœur', 'ma soeur', 'une voisine',
+                    'un ami', 'une cliente', 'notre amie', 'mes parents', 'nos clients', 'un tiers'):
+            with self.subTest(fin=fin):
+                self.assertTrue(A.memoire.pour_tiers('Prépare une explication pour ' + fin))
+        for texte in ('Un tableau pour moi.', 'Mon client me pose une question.',
+                      'Un exercice pour mon atelier.', 'Un support pour mes photos.'):
+            self.assertFalse(A.memoire.pour_tiers(texte))
+        for fin in ('sans utiliser mon profil', 'sans personnalisation', 'sans ton historique',
+                    'sans consulter mes préférences', 'ignore mon profil', 'sans mémoire'):
+            self.assertTrue(A.memoire.exclue('Une idée, ' + fin), fin)
+        self.assertFalse(A.memoire.exclue('Prépare un profil de lecteur pour mon atelier.'))
+
+    def test_une_collegue_ne_recoit_pas_mon_contexte(self):
+        d = 'Explique comment faire sécher la poterie pour une collègue.'
+        b = 'Explique à une collègue comment faire sécher la poterie. Précise comment repérer une paroi dont le séchage trop rapide provoque des fissures.'
+        self.serveur.scenario = fixe('<demande>' + b + '</demande>')
+        r = self.run_(d, personnaliser=True, fil='TEST_LOCAL', precedente='TEST_OLD')
+        self.assertFalse(r['fil'])
+        self.assertNotIn('TEST_', self.envoye())
+        self.assertIn('Nouvel essai', self.envoye())
+
+    def test_refaire_isole_en_mode_expert_garde_le_json(self):
+        d = 'Je veux progresser en photo sans mémoire.'
+        self.assertTrue(A.optimizer.profil(d))
+        self.serveur.scenario = fixe('<demande>Tu es spécialiste de la photographie de rue. Je veux progresser en photo sans mémoire. Donne-moi un exercice de cadrage concret et indique comment comparer les bords de deux prises successives pour détecter les détails gênants.</demande>')
+        self.run_(d, fil='TEST_LOCAL', precedente='TEST_OLD')
+        for appel in self.serveur.appels:
+            data = json.loads(appel.message)
+            self.assertEqual((data['fil'], data['precedente']), ('', ''))
+            self.assertIn('Nouvel essai', data['correction'])
+            self.assertNotIn('TEST_', appel.message)
+
+    def test_refaire_isole_refuse_le_meme_resultat_sans_le_transmettre(self):
+        ancienne = 'Explique à ma collègue comment faire sécher la poterie. Précise comment repérer une paroi dont le séchage trop rapide provoque des fissures.'
+        for fin in (' pour ma collègue.', ' pour ma collègue. Sans mémoire.', '. Sans mémoire.'):
+            with self.subTest(fin=fin):
+                d = 'Explique comment faire sécher la poterie' + fin
+                self.serveur.scenario = fixe('<demande>' + ancienne + '</demande>')
+                with self.assertRaises(moteur.Echec) as ctx:
+                    self.run_(d, fil='TEST_LOCAL', precedente=ancienne)
+                self.assertEqual(ctx.exception.code, 'copie')
+                self.assertNotIn('TEST_LOCAL', self.envoye())
+                self.assertNotIn('paroi', self.envoye())
+
+    def test_refaire_isole_accepte_une_vraie_variante(self):
+        d = 'Explique comment faire sécher la poterie pour ma collègue.'
+        a = 'Explique comment protéger les bords fins des bols contre le dessèchement.'
+        b = 'Explique à ma collègue comment faire sécher la poterie. Précise comment repérer une paroi dont le séchage trop rapide provoque des fissures.'
+        self.serveur.scenario = fixe('<demande>' + b + '</demande>')
+        self.assertEqual(self.run_(d, fil='TEST_LOCAL', precedente=a)['prompt'], b)
+        self.assertNotIn('TEST_LOCAL', self.envoye())
+        self.assertNotIn('bords fins', self.envoye())
+        self.assertIn('Nouvel essai', self.envoye())
+
+    def test_isoler_deux_demandes_de_meme_identifiant(self):
+        rpc = self.plugin().rpc['ameliorer']
+        base = dict(texte='salut', jeton='unique-clic-fiction', fil='', profil='demo')
+        resultat = rpc(base)
+        self.assertTrue(resultat['ok'])
+        for changement in [{'texte': 'bonjour'}, {'fil': 'autre'}, {'precedente': 'autre'}, {'profil': 'autre'}]:
+            with self.subTest(changement=changement):
+                refus = rpc({**base, **changement})
+                self.assertEqual(refus.get('code'), 'conflit')
+                self.assertNotIn('prompt', refus)
+        self.assertEqual(rpc(base), resultat)
+        self.assertEqual(len(self.serveur.appels), 1)
+
+    def test_annulation_invalide_sans_effet(self):
+        annuler = self.plugin().rpc['annuler']
+        for params in (None, 'stop', {'jeton': []}, {'jeton': 'inconnu'}):
+            self.assertFalse(annuler(params)['ok'])
+
+    def test_ne_pas_chasser_un_travail_en_cours(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        en_cours = [SimpleNamespace(fini=threading.Event()) for _ in range(24)]
+        A._TRAVAUX.update({str(i): t for i, t in enumerate(en_cours)})
+        ctx = self.plugin()
+        p = dict(texte='salut', jeton='autre-clic')
+        with patch.object(A, 'Travail', side_effect=AssertionError('double appel')):
+            self.assertEqual(ctx.rpc['ameliorer'](p)['code'], 'occupe')
+        self.assertEqual(list(A._TRAVAUX.values()), en_cours)
+        en_cours[3].fini.set()
+        self.assertTrue(ctx.rpc['ameliorer'](p)['ok'])
+        self.assertNotIn('3', A._TRAVAUX)
+        self.assertIs(A._TRAVAUX['0'], en_cours[0])
+
+    def test_refaire_pour_autrui_n_inclut_pas_mon_fil(self):
+        texte = 'Explique comment faire sécher la poterie pour ma collègue.'
+        self.serveur.scenario = fixe('<demande>Explique à ma collègue comment faire sécher la poterie. Précise comment repérer une paroi dont le séchage trop rapide provoque des fissures.</demande>')
+        r = self.run_(texte, personnaliser=True, fil='LOCAL_THREAD', precedente='LOCAL_RETRY')
+        self.assertFalse(r['fil'])
+        self.assertNotIn('LOCAL_', self.envoye())
+        self.assertNotIn('Repères mémoire', r['prompt'])
+
+    def test_mesure_ou_preuve_supplementaire(self):
+        x = 'Combien de quotas consomme chaque clic ? À chaque fois ?'
+        y = 'Vérifie le relevé, fait par le logiciel avant et après le clic.'
+        self.assertEqual(A.contraste.derive(x, y), '')
+        self.assertEqual(A.contraste.derive(x, y + ' Ajoute une capture.'), 'piece')
+        self.assertEqual(A.contraste.derive(x, y + ' Ajoute un visuel avant et après.'), 'piece')
+        self.assertEqual(A.contraste.derive(x, 'Sans capture, vérifie le relevé.'), '')
+        self.assertEqual(A.contraste.derive(x, 'Sans capture au début. Fournis une capture ensuite.'), 'piece')
+
+    def test_un_refus_n_accuse_pas_le_fournisseur(self):
+        for code in ('contexte', 'plat', 'conflit', 'occupe'):
+            self.assertNotEqual(A._phrase(code), A._phrase('inconnu'))
 
 if __name__ == '__main__':
     unittest.main(verbosity=1)

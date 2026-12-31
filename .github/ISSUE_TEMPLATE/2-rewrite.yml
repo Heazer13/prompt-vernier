@@ -1,25 +1,68 @@
 name: Bad rewrite · Réécriture ratée
 description: A made-up draft comes back worse, or a check is wrong. · Une dictée inventée revient moins bien, ou un contrôle se trompe.
-labels: [rewrite]
+title: "[Réécriture] "
+labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste what happened to you: rebuild it from scratch, in French, with invented people, places and values. A draft, a good version and a close bad one are enough. The walkthrough is in CONTRIBUTING.md.
+
+        Ne colle pas ce qui t'est arrivé : reconstruis-le de zéro, avec des personnes, des lieux et des valeurs inventés. Une dictée, une bonne version et une mauvaise version proche suffisent. Le pas à pas est dans CONTRIBUTING.fr.md.
   - type: checkboxes
+    id: privacy
     attributes:
       label: Privacy · Confidentialité
       options:
-        - label: The draft and the output are entirely made up. · La dictée et la sortie sont entièrement inventées.
+        - label: Everything below is made up. No conversation, real name, identifier or private content. · Tout est inventé. Aucune conversation, aucun vrai nom, identifiant ou contenu privé.
           required: true
   - type: textarea
+    id: draft
     attributes:
-      label: Made-up draft · Dictée inventée
+      label: Made-up draft (draft) · Dictée inventée
+      placeholder: Si je valide, publie l’affiche de la chorale.
+      render: text
     validations:
       required: true
   - type: textarea
+    id: keep
     attributes:
-      label: Text obtained · Texte obtenu
+      label: Expected (keep) · Attendu
+      description: A version that stays faithful to the draft. · Une version fidèle à la dictée.
+      placeholder: Publie l’affiche de la chorale seulement si je valide.
+      render: text
     validations:
       required: true
   - type: textarea
+    id: reject
+    attributes:
+      label: Not expected (reject) · Non attendu
+      description: A close counterexample that betrays one thing only. · Un contre-exemple proche qui ne trahit qu'une chose.
+      placeholder: Publie l’affiche de la chorale. Si je valide, fais-le.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: difference
     attributes:
       label: What is lost, invented or misunderstood · Ce qui est perdu, inventé ou mal compris
+      placeholder: L'ordre de publier passe avant la condition.
     validations:
       required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: How you saw it · Comment tu l'as vu
+      options:
+        - App rewrite of the made-up draft · Réécriture de la dictée inventée dans l'application
+        - demo/intent.py flags keep by mistake · demo/intent.py signale keep à tort
+        - demo/intent.py misses reject · demo/intent.py laisse passer reject
+        - Not run · Pas lancé
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Text obtained, or last line of the command · Texte obtenu, ou dernière ligne de la commande
+      description: Optional. Output for the made-up draft only, never a whole log or terminal. · Facultatif. Seulement la sortie de la dictée inventée, jamais un journal ou un terminal entier.
+      render: text

@@ -24,9 +24,9 @@ Writes nothing. It says whether this would be an install or an update, and where
 ## 2. Install
 
 ```bash
-python3 -B scripts/install.py install --apply
-hermes plugins validate ~/.hermes/plugins/ameliorer-brouillon
-hermes -p default plugins enable ameliorer-brouillon
+python3 -B scripts/install.py install --apply &&
+  hermes plugins validate ~/.hermes/plugins/ameliorer-brouillon &&
+  hermes -p default plugins enable ameliorer-brouillon
 ```
 
 Check that `validate` succeeds. If a check fails, do not enable the module. Check your Hermes version and the [known limits](LIMITS.md).
@@ -47,7 +47,7 @@ If the entry exists, do not duplicate it. If the file is missing, create a plain
 
 1. Quit Hermes (`⌘Q`) and reopen it.
 2. In **Capacités › Plugins**, the plugin and its desktop interface should both be on.
-3. Hover over **✨ Améliorer**. Its tooltip must show **Prompt Vernier 1.1.1 · Command Code**.
+3. Hover over **✨ Améliorer**. Its tooltip must show **Prompt Vernier 1.3.0 · Command Code**.
 4. Type something made up, click **✨ Améliorer**, then **Original**: your text must come back unchanged.
 
 | You see | Do this |
@@ -57,7 +57,22 @@ If the entry exists, do not duplicate it. If the file is missing, create a plain
 | "Command Code n’est plus connecté sur ce Mac" | Check the key line in `~/.hermes/.env` |
 | A warning about an interface "placed by hand" | Move `~/.hermes/desktop-plugins/ameliorer-brouillon` somewhere else, then reopen Hermes |
 
+## Local check without an API key
+
+```bash
+python3 -B scripts/doctor.py
+python3 -B scripts/doctor.py --json
+```
+
+Compare the files expected by this checkout with the installed module and Hermes’ copy of the interface. An `ok` result means they match. It **does not** prove the extension is enabled or the account works. Extra files are not checked. If `HERMES_HOME` is set, make sure it points to the same folder the app uses. A symlink at that root is followed, unlike links to the checked files below it.
+
+Exit `0`: expected files match. `1`: absent or needs attention. `2`: check could not run. JSON omits personal paths, credentials and drafts. For bug reports, share status and codes instead of the installation log.
+
+The button expects the local `default` profile. If the route is missing, it says so and keeps the draft. It will not fall back to another profile or a remote machine. Reconnect the local default profile and retry.
+
 ## Update
+
+If the script is interrupted, run the same command again. To abandon an interrupted update, preview `restore` without `--apply` first. New backups record file hashes so changes or missing files can be detected before restoring. Older receipts have no such hashes; the script warns about this. Do not run two installers at once.
 
 Get the newer repository and run step 2 again. Running it twice on the same files changes nothing.
 

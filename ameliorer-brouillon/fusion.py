@@ -126,6 +126,6 @@ def lire(sortie: str, source: str, original: str = '', maximum: int = AJOUTS_MAX
     brut = m[1] if m else re.sub(r'\A[\s\S]*?<demande>', '', sortie, count=1)
     texte, ajouts, rejets = trier(brut, source, maximum)
     demande = nettoyer(texte, original)
-    if demande.strip(' .') == 'INTACTE':
+    if demande.strip(' .').upper() in ('INTACTE', 'INTACT'):
         return Rendu('', (), True, tuple(rejets))
     return Rendu(demande, tuple(ajouts), False, tuple(rejets))

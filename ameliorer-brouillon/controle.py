@@ -155,8 +155,16 @@ def disparus(original: str, sortie: str) -> list[str]:
     original, sortie = _coller(original), _coller(sortie)
     plat, presents, corriges = _plat(sortie), valeurs(sortie) | {v for v in _ecartes(original) if isinstance(v, int)}, _corriges(original)
     manque = []
+    # Une liste transformée en phrase ne perd pas une quantité si l’action est reprise.
+    numeros = list(re.finditer(r'(?m)^[ \t]*(\d{1,3})[.)][ \t]+([^\n]+)',original))
+    puces = set()
+    if len(numeros)>=3 and [int(p[1]) for p in numeros]==list(range(1,len(numeros)+1)):
+        for p in numeros:
+            mots=_plat(p[2]).strip(' .!?;').split()
+            if len(mots)>=5 and ' '.join(mots[1:]) in plat:puces.add(p.start(1))
 
     def perdu(debut, fin):
+        if debut in puces:return
         # Une rectification remplace la donnée d'avant, jamais celle d'après, et seulement si elle est bien là.
         suivant = corriges.get(debut)
         if suivant is None or (suivant[1] not in presents if suivant[0] == 'nombre' else suivant[1] not in plat):
@@ -250,6 +258,10 @@ def engagement_ajoute(texte: str, source: str) -> bool:
             h = re.split(r'[.;,:!?\n]', t[:m.start()])[-1][-58:]
             if re.search(r"\b(?:sans|pas|jamais|aucun|aucune|evite[rz]?|ne|non|refuse[rz]?|ni)\b|\bn['’]$", h):
                 continue
+            # Une friction de lecture n’engage personne à conclure un accord.
+            if re.fullmatch(r'(?:oblige(?:nt)?|contraint) a', m[0]) and re.match(
+                    r' (?:lire|relire|interpreter|chercher|rechercher|retaper|deviner|naviguer|defiler|recommencer|scroller|zoomer|deduire|attendre)\b', t[m.end():]):
+                continue
             if m[0].startswith(('oblige', 'contraint')) and re.search(r'\b(?:ce qui|si|pourquoi)\b', h):
                 continue
             yield ('engagement' if 'engag' in m[0] else 'obligation' if 'oblig' in m[0] or 'contraint' in m[0]
@@ -315,8 +327,30 @@ def conserver_frontiere(texte: str, original: str) -> str:
     return texte
 
 
+# « Fais comme si » est une hypothèse, même quand la ressource paraît disponible.
+# Conserver la proposition précise de la personne, et uniquement celle-là.
+_RESSOURCE = r"(?:(?:des?|les?|la|un|une|du|tes|mes|nos|ton|mon|notre) +|[ld]['’])?(?:crédits?|credits?|budget|moyens|temps|ressources?|quotas?|accès|acces|fonds|argent|appels?|jetons?|capacités?|droits?) +(?:de travail +)?(?:illimité(?:e?s?)|illimite(?:e?s?)|sans limite(?:s)?|infini(?:e?s?)|inépuisable(?:s)?)"
+_COMME_SI = re.compile(r"\b(?:fais|raisonne|travaille|pense|agis|procède|procede) comme si tu (?:avais |disposais (?:de |d['’]))(?P<res>"+_RESSOURCE+r")\b",re.I)
+_DON = re.compile(r"(?:^|(?<=[.,:;?!\n])\s*|\b(?:donc|alors) )(?P<proposition>(?:je (?:te |t['’])(?:donne|accorde|alloue|confie)|tu (?:as|disposes de|bénéficies de|beneficies de)) +(?P<res>"+_RESSOURCE+r"))\b",re.I)
+
+def retablir_hypothese(texte, original):
+    if 'comme si' not in original.lower():return texte
+    source=list(_COMME_SI.finditer(original))
+    if len(source)!=1 or _DON.search(original):return texte
+    cas=source[0]
+    def cle(s):
+        return re.sub(r"^(?:(?:des?|les?|la|un|une|du|tes|mes|nos|ton|mon|notre) +|[ld]['’])",'',_plat(s.strip()))
+    def reprendre(m):
+        if cle(m['res'])!=cle(cas['res']):return m[0]
+        debut=m[0][:m.start('proposition')-m.start()]
+        h=cas[0];initiale=h[:1].upper() if m['proposition'][0].isupper() else h[:1].lower()
+        return debut+initiale+h[1:]
+    return _DON.sub(reprendre,texte)
+
+
 def resserrer(texte: str, original: str) -> str:
     """Ne reprend que les mots de l’auteur. Aucune inférence de disponibilité ni de prix."""
+    texte = retablir_hypothese(texte, original)
     ref = _plat(original)
     def garder(m):
         phrase = m[0]
@@ -382,7 +416,10 @@ def limites_perdues(original: str, sortie: str) -> list[str]:
         nie = (_NON_APRES.match(plat[m.end():m.end() + 20]) and re.search(r"(?:^|\b(?:et|mais|puis|donc|surtout|tu|ne|le|la|les|lui|leur)|\bn['’]|['’])\s*$", tete)
                and not re.search(r"\b(?:il|elle|on|je|ils|elles|qui|ca)\b[^.]{0,12}$", tete)
                or re.search(r"\b(?:sans|(?:veux|faut|faudrait|dois|surtout) (?:surtout )?(?:pas|rien)|(?:de )?ne (?:surtout )?(?:pas|rien|jamais))\b(?: [\w'’]+){0,3}\s*(?:['’])?$", tete))
-        if nie and m.group()[:4 if m.group().startswith('envo') else 5] not in rendu and not (m.group().startswith('pa') and re.search(r'\bpa[iy]', rendu)):
+        # « lecture publique » n’est pas une trace de l’acte de publier.
+        empreinte = m.group()[:4 if m.group().startswith('envo') else 5]
+        present = re.search(r'\bpubli(?:e|ons|ais|ait|ant|cation|que[rz])', rendu) if empreinte == 'publi' else empreinte in rendu
+        if nie and not present and not (m.group().startswith('pa') and re.search(r'\bpa[iy]', rendu)):
             perdus.append(extrait(m.start(), m.end()))
     if (m := _RESERVE.search(plat)) and not re.search(r"\b(?:tranch|choisi|decid|valid|demande[- ]moi|accord|avant de|voir avant|montre)", rendu):
         perdus.append(extrait(m.start(), m.end()))

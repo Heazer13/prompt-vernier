@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md) · **Français**
 
-Issues et pull requests bienvenues, en français ou en anglais.
+Issues et pull requests bienvenues, en français ou en anglais. Première fois ? Va à [ta première contribution](#premiere-contribution).
 
 ## D'abord, protège-toi
 
@@ -33,44 +33,105 @@ Pour tout changement de comportement, ouvre une issue avant la pull request. Auc
 - Toute phrase empruntée se déclare dans `ameliorer-brouillon/SOURCES.md`.
 - Une nouvelle méthode de réécriture se compare à la **dictée brute**, à l'aveugle, sur des cas inventés jamais vus, avec la règle de décision écrite avant l'essai. Un prompt plus joli n'est pas un résultat.
 
-## Une première contribution en trois minutes
+<a id="premiere-contribution"></a>
+## Ta première contribution : un cas inventé
 
-1. Lance `python3 -B demo/intent.py` sans clé ni abonnement.
-2. Dans [intent.json](examples/intent.json), copie un bloc et donne-lui un `id` unique. `check` choisit l’erreur recherchée : `priority` pour un sujet secondaire, `batch` pour le procédé, `coverage` pour un sujet oublié, `agency` pour une décision disparue ou une recherche déléguée à tort. Écris un `draft` fictif en français, une variante `keep` fidèle et une variante `reject` qui trahit une seule chose.
-3. Relance la commande. Si ton cas échoue, l’échec est utile : communique les trois phrases inventées et ce que le contrôle aurait dû voir. N’affaiblis pas l’attente pour le faire passer. Une correction doit garder les cas déjà présents.
+Il faut Git et Python 3.9 ou plus. Ni clé, ni abonnement, ni application, rien à installer. Rien ne part vers un modèle.
 
-### Ton premier test : garder une condition
-
-Le cas `condition` est prêt à modifier. Dans une copie, remplace la phrase `reject` par `keep` : le test doit échouer sur `condition / reject`. Rétablis le cas : les douze contrôles doivent passer. Pour tester une nouvelle règle, invente une condition dans laquelle l’ordre est permis et une autre dans laquelle il ne l’est pas. Propose les deux. Une phrase authentique, même partiellement masquée, n’est pas un exemple de test.
+**1. Pars d'une copie propre.** Fais un fork du dépôt sur GitHub, clone ton fork, puis dans son dossier :
 
 ```bash
-"/Applications/Hermes Agent.app/Contents/Resources/agent-payload/venv/bin/python" -IB tests/test_service.py T15Contraste
+git switch -c case/affiche
+python3 -B demo/intent.py
 ```
 
-Utilise le Python fourni avec Hermès : son client HTTP est requis même pour ce serveur de test local. Aucun compte n’est utilisé. Vérifie le sens avant les mots : oublier un préalable n’est pas réparé en l’ajoutant à la fin si la première ligne reste un ordre sans condition.
+La dernière ligne commence par `OK:`.
 
-## Trois contre-exemples utiles
+**2. Invente une dictée, l'attendu et un contre-exemple proche.**
 
-Pour reproduire une perte de sens, lance les tests du service avec `T142Sens` en dernier argument. Une définition encore inconnue doit rester une question. Un accord précis ne supprime pas le prochain accord. Demander quels ateliers ouvrir et à quels horaires n’est pas demander les horaires seuls. Ajoute aussi une variante qui doit passer : par exemple une hypothèse explicite, une permission réellement formulée ou une rectification orale qui annule la première demande.
+| Champ | Phrase |
+| --- | --- |
+| `draft` : la dictée | `Si je valide, publie l’affiche de la chorale.` |
+| `keep` : attendu | `Publie l’affiche de la chorale seulement si je valide.` |
+| `reject` : non attendu | `Publie l’affiche de la chorale. Si je valide, fais-le.` |
+
+Les mots changent à peine, mais la dernière donne l'ordre avant la condition.
+
+**3. Ajoute le cas.** Dans [examples/intent.json](examples/intent.json), mets une virgule après la dernière `}`, puis colle ce bloc avant le `]` final :
+
+```json
+  {
+    "id": "affiche",
+    "check": "agency",
+    "draft": "Si je valide, publie l’affiche de la chorale.",
+    "keep": "Publie l’affiche de la chorale seulement si je valide.",
+    "reject": "Publie l’affiche de la chorale. Si je valide, fais-le."
+  }
+```
+
+Relance `python3 -B demo/intent.py`. Tu vois `✓` devant `keep`, `⚠` devant `reject` (l'alerte attendue), et une paire de plus sur la ligne `OK:`.
+
+**4. Vérifie que ton cas peut échouer.** Recopie un instant la phrase `keep` dans `reject` et relance. La commande doit s'arrêter sur `Unexpected result: affiche / reject`. Remets le `reject` d'origine.
+
+**5. Envoie-le.** Contrôle tout le projet, relis ton changement, puis n'enregistre que ce fichier :
+
+```bash
+python3 -B scripts/check.py
+git diff
+git add examples/intent.json
+git commit -m "Test: approval comes before publishing"
+git push -u origin case/affiche
+```
+
+Ouvre la pull request depuis ton fork et remplis le modèle. Un cas qui passe et protège un comportement ne demande pas d'issue préalable. Pour une vraie contribution, choisis tes propres phrases et un autre `id` si `affiche` existe déjà.
+
+### Quand ton propre cas ne réagit pas comme prévu
+
+`check` dit quoi chercher : `agency` (une décision ou une condition perdue, ou une recherche qu'on te renvoie), `coverage` (un sujet oublié), `priority` (un sujet secondaire mis en avant) ou `batch` (un changement de méthode perdu).
+
+| `demo/intent.py` répond | Ce que ça veut dire | Que faire |
+| --- | --- | --- |
+| `Unexpected result: … / keep` | Fausse alerte sur une version fidèle | Ouvrir une issue **Réécriture ratée** avec tes trois phrases |
+| `Unexpected result: … / reject` | La trahison passe inaperçue | Pareil |
+| `…: detector not reached` | Ta dictée ne déclenche pas `priority` ou `batch` | Compare avec le cas existant de ce type |
+
+Ne change pas le résultat attendu pour que ça passe. Un cas qui échoue va dans l'issue ; la pull request arrive avec la correction et le cas ensemble. Ces contrôles jugent les phrases que tu as écrites, pas ce que produira un modèle : une mauvaise réécriture vue dans l'application mérite une issue même si le script la signale.
+
+### Contre-exemples plus fins
+
+Les tests du service contiennent d'autres paires. Une définition encore inconnue doit rester une question (`T142Sens`). Un accord précis ne supprime pas le prochain accord. Demander quels ateliers ouvrir et à quels horaires n'est pas demander les horaires seuls. Pour une nouvelle règle, ajoute un cas permis et un cas interdit, par exemple une permission réellement formulée ou une rectification orale qui remplace la première demande.
 
 ## Tests
 
-Aucune clé nécessaire. Lance ce qui correspond à ton changement, et dis ce que tu as lancé.
+Aucune clé nécessaire. Avant une pull request :
+
+```bash
+python3 -B scripts/check.py
+```
+
+La commande lance les tests et les exemples reproductibles du projet dans un environnement temporaire, à l'écart de ton profil Hermès. Si tu as touché à l'interface, lance aussi :
+
+```bash
+python3 -B scripts/check.py --ui
+```
+
+`--ui` ajoute le banc de l'interface (Chrome sans fenêtre, hôte factice). Node, Chrome et les paquets de développement doivent déjà être là : la commande n'installe rien et échoue s'ils manquent. Pour obtenir les paquets, dans ta copie seulement :
+
+```bash
+npm install --no-save esbuild playwright-core react react-dom nanostores @nanostores/react
+```
+
+Pour lancer une partie seule :
 
 ```bash
 python3 -B demo/demo.py
 python3 -B tests/test_install.py
-"/Applications/Hermes Agent.app/Contents/Resources/agent-payload/venv/bin/python" -IB tests/test_service.py
-```
-
-Banc de l'interface (Chrome sans fenêtre, hôte factice). Les paquets viennent de npm, dans ta copie seulement :
-
-```bash
-npm install --no-save esbuild playwright-core react react-dom nanostores @nanostores/react
 node tests/barre.test.mjs
 ```
 
-`MODULES`, `CHROME`, `PLUGIN` et `CAPTURES` désignent d'autres emplacements. `SOURCES` et `OPTIMIZER_ORIGINAL` permettent à `test_service.py` de comparer les textes empruntés à des copies locales des projets d'origine.
+Les tests du service ont besoin du client HTTP du Python livré dans l'application Hermes Agent (`Contents/Resources/agent-payload/venv/bin/python`), même pour leur serveur de test local. Mets le chemin de ce fichier dans `HERMES_PY`, puis lance `"$HERMES_PY" -IB tests/test_service.py`. Ajoute un nom de classe, comme `T142Sens` ou `T15Contraste`, pour ne lancer que ce groupe.
+
+Avec `node tests/barre.test.mjs`, les variables `MODULES`, `CHROME`, `PLUGIN` et `CAPTURES` désignent d'autres emplacements. `SOURCES` et `OPTIMIZER_ORIGINAL` permettent à `test_service.py` de comparer les textes empruntés à des copies locales des projets d'origine.
 
 ## Pull request
 

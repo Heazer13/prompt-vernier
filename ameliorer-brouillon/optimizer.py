@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 
-from . import controle
+from . import controle, strategies
 from .texte import _plat
 
 RACINE = Path(__file__).parent
@@ -109,15 +109,7 @@ def profil(texte: str) -> str:
 
 # Des gestes de métier, pas des réponses enregistrées. Les exemples ci-dessous
 # sont des exigences pour le rédacteur, jamais des faits sur l'auteur.
-_ANGLES = {
-    'production': """Choisis le métier qui saura fournir précisément ce qui est demandé. Sépare la tâche du but poursuivi : si je veux un support pour faire comprendre, demande le support, pas un cours pour moi. Améliorer une production ne signifie pas classer des options. Préserve les questions distinctes et chaque verbe, notamment chercher plutôt que fabriquer. Fais partir du point faible que je signale, s’il existe. Fais demander un changement perceptible et la façon de le constater directement sur la production. Un constat n’autorise pas un nouveau travail. Ne crée ni format ni nouveau sujet.""",
-    'activite': """Pour le choix d'une activité, donne à un investisseur qui a aussi le regard de l'entrepreneur une vraie décision à défendre : quel modèle je devrais lancer et pourquoi, face au concurrent le plus sérieux. Garde le champ ouvert. Fais parler les faits de marché : qui paie déjà pour résoudre quel problème, quel signe concret le prouve ? Sur les mêmes hypothèses, confronte l’argent à avancer, la marge après frais par heure réellement travaillée et la capacité à servir plus de clients seul. Demande à quoi ressemblerait l’offre au premier client payant, comment le trouver et le test de terrain dont l’échec ferait préférer l’autre option. Si l’activité est déjà choisie, applique plutôt cette exigence au seul point de la demande, sans rouvrir le choix.""",
-    'choix': """Donne le rôle du praticien qui subira les conséquences du choix. Fais expliciter ce que 'meilleur' signifie dans mon usage, pas un classement universel. Exige de départager les meilleures options selon les mêmes critères à partir de faits vérifiables. Si je veux un conseil, commence par le verdict et le compromis accepté. Quel détail précis renverserait le classement ? Comment l’éprouver avant de s’engager ?""",
-    'apprentissage': """Le rôle est celui d'un pédagogue du domaine. Un vrai spécialiste choisirait une erreur caractéristique et saurait la distinguer d'une autre dans ma pratique. Fais demander concrètement ce diagnostic à partir de ce qu'il sait de moi ou de ma première tentative. Si je veux progresser : commencer par un exercice précis à essayer tout de suite sans me souffler la solution, adapter la correction à ce que je fais, proposer une nouvelle situation où la même erreur serait tentante. Si je veux comprendre : une explication vivante, un exemple et le cas voisin où l'intuition échoue. Ne mélange pas les deux approches.""",
-    'diagnostic': """Choisis le professionnel qui mène ce diagnostic. Fais distinguer observations et hypothèses, hiérarchiser les causes plausibles et proposer le premier contrôle réversible dont les résultats opposés conduisent à deux actions différentes. Précise ce qui confirmerait la correction, pas une liste de remèdes.""",
-    'creation': """Choisis le métier qui crée l’objet. Fais commencer par l’expérience à produire et nommer le choix singulier qui la rend possible. Demande une proposition tangible dans le format voulu, pas une explication de comment la créer. Insère un exemple concret d’usage ou une scène décisive. Demande d’éprouver le résultat contre un défaut typique de cette création et de le corriger avant restitution, sans le transformer en audit.""",
-    'projet': """Choisis le praticien capable de mener ce projet sur le terrain. Fais chercher le point qui conditionne le reste, le premier geste qui le valide, le moyen de savoir qu’il fonctionne et l’alternative si ce n'est pas le cas. Donne du relief aux arbitrages réels du sujet et écarte les listes de bonnes pratiques. Demande un élément directement utilisable dès la première étape.""",
-}
+_ANGLES = strategies.ANGLES
 
 
 def consigne(base: str, mode: str, fil: bool, refaire: bool) -> str:
@@ -157,7 +149,7 @@ _DECISION_UNIQUE = re.compile(r"\b(?:le meilleur|la meilleure|l.option ideale|le
 _RESERVE = re.compile(r"\b(?:sans (?:choisir|decider|trancher|recommand\w*)|(?:tranche|choisis|decide|recommande) (?:pas|rien)|je (?:ne )?veux pas|ne me (?:dis|donne|recommande) pas|je (?:chois|tranch|decid)\w*|liste|classement|plusieurs|laisse[- ]moi|uniquement)\b")
 
 
-def ancrer(texte: str, original: str, fil: str, mode: str) -> str:
+def ancrer(texte: str, original: str, fil: str, mode: str, *, profil_personnel: bool = True) -> str:
     if mode not in ('activite','choix') or not texte.startswith('Tu es '):
         return texte
     x = _plat(original)
@@ -172,7 +164,7 @@ def ancrer(texte: str, original: str, fil: str, mode: str) -> str:
     if not _MOYENS.search(_plat(original+' '+fil)):
         role = _RESTRICTION.sub('',role)
     texte = role+point+reste
-    if (not _DECISION_UNIQUE.search(x) or _RESERVE.search(x) or
+    if (not profil_personnel or not _DECISION_UNIQUE.search(x) or _RESERVE.search(x) or
             re.search(r'\b(?:top\s*\d+|benchmarks?|derniere mise a jour|sorti en|a jour|date de sortie|derniere version|derniere release)\b', x)):
         return texte
     # Une réserve de la consigne de rédaction ne doit pas remplacer la question
@@ -193,7 +185,7 @@ def ancrer(texte: str, original: str, fil: str, mode: str) -> str:
 def verifier(texte: str, original: str) -> str:
     if not texte.startswith('Tu es ') or len(texte.split()) < 28 or not re.search(r"\b(?:je|j['’]|moi|m['’]|mon|ma|mes|nous|notre|nos)\b", _plat(texte)):
         return 'copie'
-    if controle.actes(texte, original) or re.search(r"\b(?:tu (?:peux|dois)|je t.autorise a|tu as (?:mon accord|le droit) (?:de|pour)) (?:aussi |les? |la |me |lui |et )*(?:publi|achet|effac|contact|envoy|supprim|pay|install|reserv|command)\w*", _plat(texte)):
+    if controle.actes(texte, original):
         return 'engagement'
     if controle.limites_perdues(original, texte) or set(re.findall(r'\d+', texte)) != set(re.findall(r'\d+', original)):
         return 'perte'
