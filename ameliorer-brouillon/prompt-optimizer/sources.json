@@ -1,0 +1,37 @@
+{
+  "project": "linshenkx/prompt-optimizer",
+  "tag": "v2.19.4",
+  "commit": "d8f8d6242be8f90c110f5d954a8dba522730a38f",
+  "files": {
+    "LICENSE.txt": {
+      "path": "LICENSE",
+      "sha256": "df4a73ed8aed69f82268d976f5ee66a7fda5824bbe1e725b42e5407bc4daf7fd",
+      "blob": "fd2472b22844ae105ab3448d689433d6217dc7eb"
+    },
+    "professional.ts.txt": {
+      "path": "packages/core/src/services/template/default-templates/user-optimize/user-prompt-professional_en.ts",
+      "sha256": "408b8def8296f5dbf51a76dc1ba6c58621c517ba2d431dad1ee6e54dd3c1c2e0",
+      "blob": "3dbd3be6cdecdc94a705ba14bf0417035e5f45ec"
+    },
+    "context-professional.ts.txt": {
+      "path": "packages/core/src/services/template/default-templates/user-optimize/context/context-user-prompt-professional_en.ts",
+      "sha256": "ca5e443d5f97cbe1975138c78adade5cde772ed55fc00bdc994c112883e5e6b0",
+      "blob": "e62643029ca3bd58ee9471dc338994737d4c5fca"
+    },
+    "context-planning.ts.txt": {
+      "path": "packages/core/src/services/template/default-templates/user-optimize/context/context-user-prompt-planning_en.ts",
+      "sha256": "d4ad90f8e1b30833738f859ce9a310d8ba098659247d8fa119a36b0675253c54",
+      "blob": "badc0c88b90e7fe8ffcdb452a6310ec226cecf8d"
+    },
+    "iterate.ts.txt": {
+      "path": "packages/core/src/services/template/default-templates/iterate/iterate_en.ts",
+      "sha256": "cc7bd477a119d20d40f7e329c5a506033a652b5c5ba9d5690168fc936f184fec",
+      "blob": "9be823cacc3b36bf66cf89459a070c313af98d66"
+    },
+    "rewrite.ts.txt": {
+      "path": "packages/core/src/services/template/default-templates/evaluation-rewrite/content.ts",
+      "sha256": "1039659e7313d8e7ae858aeb67b79eb54831688ab7686d6b100b2fa70743eae3",
+      "blob": "9edd827e0107b5a1b45cf9370afc2a0b8da56327"
+    }
+  }
+}

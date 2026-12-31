@@ -1,0 +1,78 @@
+# Install, check, undo
+
+**English** · [Français](INSTALLATION.fr.md)
+
+## You need
+
+- Hermes Desktop on macOS, opened at least once, with the interface in French.
+- A Command Code GOAT subscription and its key. Check Command Code's paid-overflow settings if you want to cap spending.
+- This repository on your Mac (downloaded or cloned), and a Terminal opened in its folder.
+
+The button talks to the **default** Hermes profile. Install it there.
+
+If `python3` asks to install developer tools, you can use the Python shipped with Hermes instead:
+`"/Applications/Hermes Agent.app/Contents/Resources/agent-payload/venv/bin/python"`
+
+## 1. Look first
+
+```bash
+python3 -B scripts/install.py
+```
+
+Writes nothing. It says whether this would be an install or an update, and where.
+
+## 2. Install
+
+```bash
+python3 -B scripts/install.py install --apply
+hermes plugins validate ~/.hermes/plugins/ameliorer-brouillon
+hermes -p default plugins enable ameliorer-brouillon
+```
+
+Check that `validate` succeeds. If a check fails, do not enable the module. Check your Hermes version and the [known limits](LIMITS.md).
+
+An older folder of the same name is moved to `~/.hermes/backups/prompt-vernier/`, never deleted.
+
+## 3. Add your key
+
+Open the file (`open -e ~/.hermes/.env`), add this line with your own key, save:
+
+```
+COMMANDCODE_API_KEY=YOUR_KEY_HERE
+```
+
+If the entry exists, do not duplicate it. If the file is missing, create a plain text file. Never paste the key into an issue, a chat or a screenshot.
+
+## 4. Check
+
+1. Quit Hermes (`⌘Q`) and reopen it.
+2. In **Capacités › Plugins**, the plugin and its desktop interface should both be on.
+3. Hover over **✨ Améliorer**. Its tooltip must show **Prompt Vernier 1.0.0 · Command Code**.
+4. Type something made up, click **✨ Améliorer**, then **Original**: your text must come back unchanged.
+
+| You see | Do this |
+| --- | --- |
+| No button | Check both switches in Capacités › Plugins, then reopen Hermes |
+| "Le moteur du bouton n'est pas chargé" | Reopen Hermes; check that the plugin is enabled in the default profile |
+| "Command Code n’est plus connecté sur ce Mac" | Check the key line in `~/.hermes/.env` |
+| A warning about an interface "placed by hand" | Move `~/.hermes/desktop-plugins/ameliorer-brouillon` somewhere else, then reopen Hermes |
+
+## Update
+
+Get the newer repository and run step 2 again. Running it twice on the same files changes nothing.
+
+## Undo
+
+```bash
+hermes -p default plugins disable ameliorer-brouillon
+python3 -B scripts/install.py restore            # look
+python3 -B scripts/install.py restore --apply    # do it
+```
+
+Then quit and reopen Hermes. `restore` undoes the last install made by the script: the previous folder comes back, or the plugin is removed if there was none. Run it again to go one step further back. If you got a previous version back, enable it again.
+
+What was removed stays in `~/.hermes/backups/prompt-vernier/`. The script never touches `.env`, your configuration or your conversations. The plugin's text-free log (`~/.hermes/plugin-data/ameliorer-brouillon/`) and the drafts the interface keeps in the app's local storage are left in place.
+
+## Without the script
+
+Copy `ameliorer-brouillon` into `~/.hermes/plugins/`, then continue at `validate`. If a folder of that name exists, first move it **outside** `~/.hermes/plugins/`. To undo, disable, move the folder away and put the old one back.

@@ -1,0 +1,25 @@
+name: Bad rewrite · Réécriture ratée
+description: A made-up draft comes back worse, or a check is wrong. · Une dictée inventée revient moins bien, ou un contrôle se trompe.
+labels: [rewrite]
+body:
+  - type: checkboxes
+    attributes:
+      label: Privacy · Confidentialité
+      options:
+        - label: The draft and the output are entirely made up. · La dictée et la sortie sont entièrement inventées.
+          required: true
+  - type: textarea
+    attributes:
+      label: Made-up draft · Dictée inventée
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Text obtained · Texte obtenu
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What is lost, invented or misunderstood · Ce qui est perdu, inventé ou mal compris
+    validations:
+      required: true

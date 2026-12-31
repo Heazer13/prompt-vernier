@@ -1,0 +1,26 @@
+name: Bug · Panne
+description: The button, the install or the undo does not behave as described. · Le bouton, la pose ou le retour ne fait pas ce qui est écrit.
+labels: [bug]
+body:
+  - type: checkboxes
+    attributes:
+      label: Privacy · Confidentialité
+      options:
+        - label: No real draft, conversation, key, log or personal screenshot. Everything is made up. · Rien de réel, tout est inventé.
+          required: true
+  - type: textarea
+    attributes:
+      label: Steps with a made-up draft · Étapes avec une dictée inventée
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected, then observed · Attendu, puis constaté
+      description: Copy the message shown by the button, if any. · Recopie le message de la barre, s'il y en a un.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: macOS, Hermes Desktop and plugin versions · Versions
+    validations:
+      required: true

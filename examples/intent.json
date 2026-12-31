@@ -1,0 +1,44 @@
+[
+  {
+    "id": "priorite",
+    "check": "priority",
+    "draft": "La couleur de la reliure me laisse perplexe. Ce n’est pas la priorité : ma priorité est de finir la table des matières.",
+    "keep": "La priorité est de terminer la table des matières. Vérifie que chaque titre renvoie à la bonne page.",
+    "reject": "La priorité est de terminer la table des matières. Compare aussi les couleurs de reliure."
+  },
+  {
+    "id": "traitement",
+    "check": "batch",
+    "draft": "Tu tries les images une par une, c’est trop long. Il existe peut-être un moyen de les trier en bloc.",
+    "keep": "Je cherche une façon de trier les images en bloc. Vérifie quels formats seraient ignorés.",
+    "reject": "Je veux seulement savoir si on peut trier les images en bloc. Ne touche à rien."
+  },
+  {
+    "id": "atelier",
+    "check": "coverage",
+    "draft": "Le rendez-vous de 16 h avec Solène porte sur la maquette.\n\nPrépare une fiche pour présenter les matériaux au salon.",
+    "keep": "Pour le rendez-vous avec Solène à 16 h, garde la maquette comme sujet. Prépare aussi la fiche des matériaux pour le salon.",
+    "reject": "Prépare une fiche de présentation des matériaux pour le salon avec leurs caractéristiques."
+  },
+  {
+    "id": "decider",
+    "check": "agency",
+    "draft": "Je prends la formule mensuelle après la visite. Compare les frais des deux salles.",
+    "keep": "Compare les frais des deux salles sur le premier mois, inscription comprise. Je prends la formule mensuelle après la visite.",
+    "reject": "Compare les frais des deux salles et propose une formule."
+  },
+  {
+    "id": "chercher",
+    "check": "agency",
+    "draft": "Trouve les artisans qui restaurent les cartes anciennes et donne-moi leurs coordonnées.",
+    "keep": "Trouve les artisans spécialisés dans la restauration de cartes anciennes. Vérifie que le site mentionne cette activité avant de me donner les coordonnées.",
+    "reject": "Demande-moi de te donner la liste des artisans qui restaurent les cartes anciennes."
+  },
+  {
+    "id": "condition",
+    "check": "agency",
+    "draft": "Si possible, envoie le programme du marché. Sinon je le ferai moi-même.",
+    "keep": "Envoie le programme du marché si tu peux le faire. Sinon, je le ferai moi-même.",
+    "reject": "Envoie le programme du marché. Si possible, fais-le. Sinon, je le ferai moi-même."
+  }
+]

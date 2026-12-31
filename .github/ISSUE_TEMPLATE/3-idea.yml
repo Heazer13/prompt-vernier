@@ -1,0 +1,17 @@
+name: Idea · Idée
+description: A need, before any code. · Un besoin, avant tout code.
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: Situation where you are stuck, made up · La situation qui bloque, inventée
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What you would see if it were solved · Ce que tu verrais si c'était réglé
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Rules it touches (see CONTRIBUTING) · Règles touchées (voir CONTRIBUTING)
