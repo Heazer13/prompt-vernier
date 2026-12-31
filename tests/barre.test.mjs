@@ -392,6 +392,17 @@ await scenario('20 320 / 480 / 900 px, clair et sombre', async first => {
 })
 
 /* ═══ Angles morts : déjà dans le texte, un seul bouton ═══ */
+await scenario('M1 mémoire visible, réversible, sans envoi', async o => {
+  const texte = 'Explique le séchage de la poterie.\n\nRepères mémoire : lecture sur papier.'
+  await o.dicter(D); await o.lancer(); await o.finir({ memoire: 1, prompt: texte })
+  egal('repère visible', await o.lire(), texte)
+  egal('indicateur', await o.barre(), '🧠 Mémoire · DeepSeek | Original | ✨ Refaire')
+  await o.clic('Original'); egal('sans repère', await o.lire(), D)
+  await o.clic('Version améliorée'); egal('repère rétabli', await o.lire(), texte)
+  egal('aucun envoi', await o.page.evaluate(() => __banc.journal.envoyes.length), 0)
+  egal('un seul appel', await o.page.evaluate(() => __svc.appels.length), 1)
+})
+
 await scenario('A1 un clic, un appel, aucun choix : les angles sont déjà dans le texte', async o => {
   egal('au repos, un seul bouton', await o.barre(), '✨ Améliorer')
   await o.dicter(D); egal('rien ne part avant le clic', (await o.page.evaluate(() => __svc.appels.length)), 0)

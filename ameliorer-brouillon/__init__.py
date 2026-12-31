@@ -15,14 +15,14 @@ import threading
 import time
 from pathlib import Path
 
-from . import cadrage, chantiers, controle, fusion, gestes, optimizer, portee, contraste, moteur as _moteur
+from . import memoire, cadrage, chantiers, controle, fusion, gestes, optimizer, portee, contraste, moteur as _moteur
 from .controle import disparus, limites_perdues, revenus
 from .moteur import Echec, cle_commandcode, produire
 from .texte import abriter, remettre, voiler
 
 ID = 'ameliorer-brouillon'
 VERSION = 1
-REVISION = '1.0.0'
+REVISION = '1.1.1'
 MODE = 'fusion'     # le seul : ni réglage, ni second bouton
 MAXIMUM = 60000
 _ICI = Path(__file__).parent
@@ -81,6 +81,8 @@ def fil_recent(session: str | None, base: Path | None = None, tours: int = 3) ->
     echanges, reponse = [], ''
     for role, brut in lignes:  # du plus récent au plus ancien
         texte = _contenu(brut)
+        if role == 'user':
+            texte = memoire.enlever(texte)
         if not texte or (role == 'user' and _AUTOMATIQUE.match(texte)):
             continue
         if role == 'assistant':
@@ -185,7 +187,7 @@ def _controle_goal(valeur: str) -> bool:
 
 
 def ameliorer(dictee: str, *, session: str | None = None, precedente: str = '', annule=None, etape=None,
-              moteurs=None, base=None, fil: str | None = None, essais: list | None = None) -> dict:
+              moteurs=None, base=None, personnaliser=False, fil: str | None = None, essais: list | None = None) -> dict:
     """La seule fonction utile : une dictée entre, un texte prêt à envoyer sort. Utilisable sans l'application.
 
     fil : échanges déjà en texte, à la place de `session`. moteurs : liste de Moteur à essayer dans l'ordre.
@@ -212,7 +214,11 @@ def ameliorer(dictee: str, *, session: str | None = None, precedente: str = '', 
     envoye = cadre.actif
     # La précédente reste locale pour différencier un vrai Refaire d'une copie.
     deja_lue = precedente.strip() if cadre.mode else ''
-    if cadre.mode:
+    exclu = memoire.exclue(corps)
+    eligible = personnaliser and not (commande or reperes or cadre.mode or exclu)
+    faits = memoire.choisir(_maison(), envoye) if eligible else ()
+    precedente = memoire.enlever(precedente)
+    if cadre.mode or exclu:
         # Aucun rappel d’un sujet écarté par le fil ou une version de Refaire.
         fil = precedente = ''
     else:
@@ -294,7 +300,7 @@ def ameliorer(dictee: str, *, session: str | None = None, precedente: str = '', 
             prompt = demande = demande + '\n\nMa dictée complète, pour ne rien perdre :\n' + corps.strip()
         if commande:
             prompt = commande.group(1) + ' ' + prompt
-    return {'ok': True, 'version': VERSION, 'revision': REVISION, 'mode': MODE, 'prompt': prompt, 'moteur': gagnant.moteur.nom,
+    r = {'ok': True, 'version': VERSION, 'revision': REVISION, 'mode': MODE, 'prompt': prompt, 'moteur': gagnant.moteur.nom,
             'fournisseur': 'commandcode', 'modele': gagnant.moteur.modele, 'effort': gagnant.moteur.effort, 'reflexion': gagnant.reflexion > 0,
             'methode': optimizer.hashlib.sha256(consigne.encode()).hexdigest(), 'expert': bool(profil or long),
             'optimiseur': optimizer.VERSION if profil or long or cadre.mode else None,
@@ -304,6 +310,7 @@ def ameliorer(dictee: str, *, session: str | None = None, precedente: str = '', 
             'revenus': [] if intact else revenus(corps, demande, fil),
             'ajoutes': [] if intact else controle.nouveaux_nombres(rendu.demande, source) + controle.actes(rendu.demande, source),
             '_essais': essais}
+    return memoire.integrer(r, corps, faits) if eligible else r
 
 
 _PHRASES = {
@@ -345,6 +352,7 @@ def _noter(entree: int, resultat: dict, essais) -> None:
     ligne = {'quand': time.strftime('%Y-%m-%dT%H:%M:%S'), 'revision': REVISION, 'fournisseur': 'commandcode', 'ok': resultat.get('ok', False), 'code': resultat.get('code', ''),
              'ms': resultat.get('ms', 0), 'modele': resultat.get('modele', ''), 'entree': entree, 'sortie': len(resultat.get('prompt', '')),
              'methode': resultat.get('methode'), 'expert': resultat.get('expert', False), 'optimiseur': resultat.get('optimiseur'),
+             'memoire': resultat.get('memoire', 0), 'precision': resultat.get('precision', False),
              'intact': resultat.get('intact', False), 'fil': resultat.get('fil', False),
              'angles': [x['quoi'] for x in resultat.get('angles', [])], 'rejets': resultat.get('rejets', []),
              'signales': sum(len(resultat.get(k, [])) for k in ('a_verifier', 'revenus', 'ajoutes')),
@@ -383,7 +391,7 @@ class Travail:
     def _courir(self):
         p, essais = self.params, []
         try:
-            r = ameliorer(p['texte'], session=p['fil'], precedente=p['precedente'], annule=self.annule, etape=_annoncer(p['jeton']), essais=essais)
+            r = ameliorer(p['texte'], session=p['fil'], personnaliser=p.get('personnaliser', False), precedente=p['precedente'], annule=self.annule, etape=_annoncer(p['jeton']), essais=essais)
             r.pop('_essais')
         except Echec as e:
             r = _echec(e.code, e.detail)
@@ -417,6 +425,7 @@ def register(ctx):
         if len(texte) > MAXIMUM:
             return _echec('long')
         travail = _travail({'jeton': jeton, 'texte': texte, 'fil': fil if isinstance(fil, str) else session_id,
+                            'personnaliser': p.get('profil') == 'default' and _maison().resolve() == (Path.home()/'.hermes').resolve(),
                             'precedente': str(p.get('precedente') or '')[:MAXIMUM]})
         travail.fini.wait(170)
         return travail.resultat or _echec('delai')

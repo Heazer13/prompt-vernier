@@ -553,7 +553,7 @@ class T08Moteurs(Base):
         self.assertEqual((len(self.serveur.appels), corps['reasoning_effort'], len(corps['messages'])), (1, 'high', 2))
         self.assertFalse({'tools', 'functions', 'tool_choice'} & set(corps))
         self.assertEqual(corps['messages'][0]['content'], (PAQUET / 'methode.txt').read_text('utf-8').strip())
-        self.assertEqual((r['version'], r['revision'], r['mode'], r['effort']), (1, '1.0.0', 'fusion', 'high'))
+        self.assertEqual((r['version'], r['revision'], r['mode'], r['effort']), (1, '1.1.1', 'fusion', 'high'))
 
     def test_lent_ne_lance_rien_en_parallele(self):
         def s(a):
@@ -688,7 +688,7 @@ class T08Moteurs(Base):
         cle = os.environ.pop('COMMANDCODE_API_KEY')
         try:
             self.assertEqual(self.rpc('jeton-cle-1')['code'], 'cle')
-            self.assertEqual(self.plugin().rpc['etat']({}), {'ok': True, 'version': 1, 'revision': '1.0.0', 'mode': 'fusion', 'optimiseur':'2.19.4',
+            self.assertEqual(self.plugin().rpc['etat']({}), {'ok': True, 'version': 1, 'revision': '1.1.1', 'mode': 'fusion', 'optimiseur':'2.19.4',
                                                              'commandcode': False, 'fournisseur': 'commandcode', 'modele': 'm1', 'effort': 'high'})
             self.assertEqual(self.serveur.appels, [])
         finally:
@@ -2250,6 +2250,99 @@ class T151Contrat(Base):
         self.assertEqual(ctx.exception.code,'commande')
     def test_version_lisible_dans_le_bouton(self):
         ui=(PAQUET/'desktop'/'plugin.js').read_text('utf-8');self.assertIn('Prompt Vernier '+A.REVISION,ui.split('const AIDE = ')[1].splitlines()[0])
+
+class LocalMemory(Base):
+    question = 'Explique comment faire sécher la poterie.'
+    topic = {'poterie': {'public': 'debutant', 'support': 'papier'}}
+
+    def setUp(self):
+        super().setUp()
+        self.home = Path(tempfile.mkdtemp(dir=BAC)) / '.hermes'
+        self.settings = self.home / 'plugin-data' / A.ID / 'memory.local.json'
+        self.settings.parent.mkdir(parents=True)
+        self.settings.write_text(json.dumps(self.topic), encoding='utf-8')
+
+    def cues(self, text=None):
+        return A.memoire.choisir(self.home, text or self.question)
+
+    def test_default_off(self):
+        self.assertFalse(A.memoire.choisir(BAC / 'empty', self.question))
+
+    def test_matching(self):
+        self.assertEqual(self.cues(), ('public débutant', 'lecture sur papier'))
+        self.assertFalse(self.cues('Parle des poteries anciennes.'))
+        self.assertEqual(len(self.cues('POTERIE en atelier')), 2)
+
+    def test_explicit_choice(self):
+        self.assertEqual(self.cues('Explique la poterie pour débutants.'), ('lecture sur papier',))
+        self.assertFalse(self.cues('Explique la poterie à un expert sur mobile.'))
+
+    def test_updated_file(self):
+        self.assertEqual(len(self.cues()), 2)
+        self.settings.write_text('{"poterie":{"support":"mobile"}}')
+        self.assertEqual(self.cues(), ('lecture sur mobile',))
+
+    def test_invalid_or_ambiguous(self):
+        for raw in ('[', '{}', '[]', ' ' * 8193, '{"poterie":{"public":false}}',
+                    '{"poterie":{"public":"free text"}}', '{"poterie":{"other":"papier"}}',
+                    '{"poterie":{"public":"avance","public":"debutant"}}',
+                    '{"poterie":{"format":"tableau","public":"avance","support":"mobile"}}',
+                    '{"poterie":{"public":"avance"},"sécher":{"support":"papier"}}'):
+            self.settings.write_text(raw, encoding='utf-8')
+            self.assertFalse(self.cues())
+
+    def test_no_symlinks(self):
+        target = self.settings.rename(self.home / 'other.json')
+        self.settings.symlink_to(target)
+        self.assertFalse(self.cues())
+
+    def test_refusals(self):
+        for x in ('sans mémoire', 'sans utiliser ma mémoire', 'ignore mes préférences',
+                  'pour un collègue', 'en général', 'publie ce texte', 'mot pour mot'):
+            self.assertFalse(self.cues(self.question + ' ' + x))
+
+    def test_local_only(self):
+        from unittest.mock import patch
+        self.serveur.scenario = fixe('<demande>Explique comment faire sécher la poterie pour éviter les fissures.</demande>')
+        with patch.object(A, '_maison', return_value=self.home), patch.object(Path, 'home', return_value=self.home.parent):
+            rpc = self.plugin().rpc['ameliorer']
+            for i, profile in enumerate(('default', 'other')):
+                r = rpc(dict(texte=self.question, fil='', jeton='memory-test-' + str(i), profil=profile))
+                self.assertTrue(r['ok'])
+                self.assertEqual('Repères mémoire :' in r['prompt'], not i)
+                self.assertEqual(r.get('memoire', 0), 0 if i else 2)
+        self.assertEqual(len(self.serveur.appels), 2)
+        for a in self.serveur.appels:
+            self.assertNotIn('lecture sur papier', str(a.corps))
+
+    def test_skip_context(self):
+        self.serveur.scenario = fixe('<demande>Sans mémoire, explique comment faire sécher la poterie pour éviter les fissures.</demande>')
+        r = self.run_(self.question + ' Sans mémoire.', personnaliser=True, fil='LOCAL_THREAD', precedente='LOCAL_RETRY')
+        self.assertFalse(r['fil'])
+        self.assertNotIn('LOCAL_', self.envoye())
+
+    def test_previous_cue_not_resent(self):
+        text = self.question + '\n\nRepères mémoire : lecture sur papier.'
+        self.assertEqual(A.memoire.enlever(text), self.question)
+        db = self.base_sqlite([('user', text), ('assistant', 'Exemple de réponse.')])
+        self.assertNotIn('lecture sur papier', A.fil_recent('s1', db))
+
+    def test_skip_unsafe_result(self):
+        for key in ('intact', 'rejets', 'a_verifier'):
+            r = dict(ok=True, intact=False, rejets=[], a_verifier=[], prompt='Version')
+            r[key] = True
+            self.assertEqual(A.memoire.integrer(r, self.question, self.cues())['prompt'], 'Version')
+
+    def test_quota(self):
+        x = 'combien de jetons utilise un clic sur vernier ?'
+        self.assertIn('pourcentage', A.memoire._precision(x, ''))
+        self.assertFalse(A.memoire._precision(x + ' sans projection', ''))
+
+    def test_comparison(self):
+        x = 'compare le prompt ameliore qui me semble inutile et le texte de depart'
+        self.assertIn('aveugle', A.memoire._precision(x, ''))
+        self.assertFalse(A.memoire._precision(x, 'test en aveugle'))
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=1)

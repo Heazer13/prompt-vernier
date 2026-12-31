@@ -1,5 +1,5 @@
 /**
- * ✨ Améliorer · Prompt Vernier 1.0.0
+ * ✨ Améliorer · Prompt Vernier 1.1.1
  *
  * Un clic : la dictée du champ est réécrite à sa place, angles morts traités dans le même texte.
  * « Original » la rend mot pour mot, « Refaire » repart d'elle. Un seul bouton, aucun choix à faire.
@@ -157,7 +157,7 @@ async function suivre(jeton) {
   if (!vivant || trouver(jeton)?.phase !== 'travail') return
   if (!r?.ok) return modifier(jeton, { phase: 'erreur', message: r?.message || 'Hermès n’a pas répondu.' })
   modifier(jeton, { phase: 'pret', attente: false, prompt: r.prompt, moteur: r.moteur, modele: r.modele, reflexion: r.reflexion, ms: r.ms,
-    verifier: r.a_verifier, revenus: r.revenus, ajoutes: r.ajoutes, angles: r.angles, expert: !!r.expert, intact: !!r.intact })
+    verifier: r.a_verifier, revenus: r.revenus, ajoutes: r.ajoutes, angles: r.angles, memoire: r.memoire || 0, precision: !!r.precision, expert: !!r.expert, intact: !!r.intact })
   await deposer(jeton)
 }
 
@@ -264,7 +264,7 @@ const bouton = (texte, action, titre, doux) =>
 const mot = (texte, classe = '', titre) => h('span', { key: classe || 'mot', className: 'pv-mot ' + classe, title: titre }, texte)
 const abrege = t => (t.length > 34 ? t.slice(0, 32) + '…' : t)
 
-const AIDE = 'Prompt Vernier 1.0.0 · Command Code · Développe une idée ou précise le résultat attendu. Relis avant d’envoyer. « Original » te rend ton texte.'
+const AIDE = 'Prompt Vernier 1.1.1 · Command Code · Mémoire locale selon le sujet. Pour l’écarter, dicte « sans mémoire ». Relis avant d’envoyer. « Original » te rend ton texte.'
 
 const citer = valeurs => valeurs.map(v => `« ${abrege(v)} »`).join(', ')
 
@@ -290,6 +290,8 @@ function reussite(l) {
     [l.modele, l.reflexion && 'réflexion élevée', 'ton abonnement Command Code'].filter(Boolean).join(', '),
     ...(l.angles ?? []).map(a => '• ' + a.texte)
   ].join('\n')
+  if (l.memoire) return mot(`🧠 Mémoire · ${l.moteur}`, 'pv-fait', titre + '\nRepères ajoutés depuis le profil local, à relire avant envoi.')
+  if (l.precision) return mot(`Précisé · ${l.moteur}`, 'pv-fait', titre)
   if (l.expert) return mot(`Mission d’expert · ${l.moteur}`, 'pv-fait', titre)
   return mot(`Amélioré par ${l.moteur}` + (n ? ` · ${n} angle${n > 1 ? 's' : ''} mort${n > 1 ? 's' : ''} traité${n > 1 ? 's' : ''}` : ''), 'pv-fait', titre)
 }

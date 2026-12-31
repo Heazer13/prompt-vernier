@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 .DS_Store
 .env
+memory.local.json
+plugin-data/

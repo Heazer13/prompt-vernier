@@ -2,6 +2,10 @@
 
 **English** · [Français](LIMITS.fr.md)
 
+## Local cues
+
+Off by default. Only `memory.local.json` in the plugin data directory supplies cues. No personal notebook or memory service is queried. Cues are appended locally after the model responds, without an extra call. They become ordinary text if you send or reuse the draft. Copies, quotations and later replies may repeat them. “Sans mémoire” does not delete anything or hide text already in the input field.
+
 ## What leaves your Mac
 
 Only on click (or `/ameliorer`), to Command Code GOAT:

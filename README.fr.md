@@ -4,9 +4,11 @@
 
 **Un clic pour préciser ta demande dans Hermès, sans l’envoyer.** Dicte, clique sur **✨ Améliorer**, puis compare avec **Original**. Tu peux reprendre la version améliorée ou retoucher le texte avant de l’envoyer.
 
-`1.0.0` · Hermès Desktop sur Mac · Interface française · Command Code GOAT pour la réécriture · Démo locale sans clé
+`1.1.1` · Hermès Desktop sur Mac · Interface française · Command Code GOAT pour la réécriture · Démo locale sans clé
 
-**Sur 12 dictées à l’aveugle** : meilleure moyenne des réponses parmi les cinq méthodes comparées et Vernier. Face au texte initial : 4 gains, 7 égalités, 1 perte. [Protocole et résultats](EVALUATION.md).
+**Nouveau : des repères locaux, à ton choix.** Associe par exemple « poterie » à « public débutant » et « lecture sur papier ». Après la réécriture, le bouton ajoute ces repères au brouillon et affiche **🧠 Mémoire**. Rien n’est prérempli. [Configurer la mémoire](INSTALLATION.fr.md#memoire).
+
+**Évaluation de la 1.0.0 uniquement.** [Voir les résultats et les limites](EVALUATION.md).
 
 **Ce qui change en pratique**
 

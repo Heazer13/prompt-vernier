@@ -4,9 +4,11 @@
 
 **Make a rough draft more useful without leaving Hermes Desktop.** Dictate in French, click **✨ Améliorer**, then switch between **Original** and the rewrite. Nothing goes into the chat until you send it.
 
-`1.0.0` · macOS · French interface · Command Code GOAT for live rewrites · Offline demo without a key
+`1.1.1` · macOS · French interface · Command Code GOAT for live rewrites · Offline demo without a key
 
-**On 12 held-out drafts**, responses scored higher on average than with the five compared prompt templates. Versus the unedited draft: 4 wins, 7 ties, 1 loss. [Protocol and results](EVALUATION.md).
+**New: opt-in local cues.** For example, associate “poterie” with a beginner audience and a print handout. After rewriting, the button adds the cues to your draft and shows **🧠 Mémoire**. No preset profile. [Set up local memory](INSTALLATION.md#memory).
+
+**Benchmarks cover 1.0.0 only.** [See results and limitations](EVALUATION.md).
 
 **What one click changes**
 

@@ -47,7 +47,7 @@ If the entry exists, do not duplicate it. If the file is missing, create a plain
 
 1. Quit Hermes (`⌘Q`) and reopen it.
 2. In **Capacités › Plugins**, the plugin and its desktop interface should both be on.
-3. Hover over **✨ Améliorer**. Its tooltip must show **Prompt Vernier 1.0.0 · Command Code**.
+3. Hover over **✨ Améliorer**. Its tooltip must show **Prompt Vernier 1.1.1 · Command Code**.
 4. Type something made up, click **✨ Améliorer**, then **Original**: your text must come back unchanged.
 
 | You see | Do this |
@@ -72,6 +72,25 @@ python3 -B scripts/install.py restore --apply    # do it
 Then quit and reopen Hermes. `restore` undoes the last install made by the script: the previous folder comes back, or the plugin is removed if there was none. Run it again to go one step further back. If you got a previous version back, enable it again.
 
 What was removed stays in `~/.hermes/backups/prompt-vernier/`. The script never touches `.env`, your configuration or your conversations. The plugin's text-free log (`~/.hermes/plugin-data/ameliorer-brouillon/`) and the drafts the interface keeps in the app's local storage are left in place.
+
+<a id="memory"></a>
+## Optional local memory
+
+No settings are required. To opt in, create `~/.hermes/plugin-data/ameliorer-brouillon/` if needed. Create a UTF-8 file named `memory.local.json` there, outside the repository. Fictional example:
+
+```json
+{
+  "poterie": {"public": "debutant", "support": "papier"},
+  "recette": {"mesures": "metriques"}
+}
+```
+
+In the default profile (`~/.hermes`), type “Explique comment faire sécher la poterie.” and click **✨ Améliorer**. After an accepted rewrite, look for **🧠 Mémoire** and “Repères mémoire : public débutant ; lecture sur papier.” Use **Original** to restore your draft. Add “sans mémoire” to skip cues, the previous rewrite and recent exchanges for that click. Set the file contents to `{}` to disable cues entirely.
+
+- Exactly one topic must match, by whole words, ignoring case and accents. Up to 32 topics (3–48 characters), 8 KiB, two cues per topic. No free-form values.
+- Options: `public` → `debutant` or `avance` (audience); `support` → `papier` or `mobile` (medium); `mesures` → `metriques` or `imperiales` (units); `format` → `etapes` or `tableau` (steps or table).
+- The button reads settings on each eligible click. Explicit wording can suppress a cue. No cues for commands, protected content or invalid settings. Detection is imperfect: review the draft.
+- The file is not bundled, installed or removed by rollback. Never put secrets in it or attach it to bug reports. [Data flow](LIMITS.md).
 
 ## Without the script
 

@@ -2,6 +2,10 @@
 
 [English](LIMITS.md) · **Français**
 
+## Repères locaux
+
+Désactivés par défaut. Seul `memory.local.json` dans les données du module fournit des repères. Aucun carnet personnel ni service de mémoire n’est interrogé. Les repères sont ajoutés sur le Mac après la réponse du modèle, sans appel supplémentaire. Ils deviennent du texte ordinaire si tu envoies ou réutilises le brouillon. Une copie, une citation ou une réponse ultérieure peut les reprendre. « Sans mémoire » n’efface rien et ne masque pas ce que tu as déjà écrit dans le champ.
+
 ## Ce qui quitte ton Mac
 
 Seulement au clic (ou avec `/ameliorer`), vers Command Code GOAT :

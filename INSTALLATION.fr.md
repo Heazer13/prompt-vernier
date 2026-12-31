@@ -47,7 +47,7 @@ Si la ligne existe, ne la duplique pas. Si le fichier n’existe pas, crée-le e
 
 1. Quitte Hermès (`⌘Q`) et rouvre-le.
 2. Dans **Capacités › Plugins**, le module et son interface de bureau doivent être activés tous les deux.
-3. Survole **✨ Améliorer** : l’aide doit indiquer **Prompt Vernier 1.0.0 · Command Code**.
+3. Survole **✨ Améliorer** : l’aide doit indiquer **Prompt Vernier 1.1.1 · Command Code**.
 4. Tape un texte inventé, clique sur **✨ Améliorer**, puis sur **Original** : ton texte doit revenir à l'identique.
 
 | Tu vois | Fais ceci |
@@ -72,6 +72,25 @@ python3 -B scripts/install.py restore --apply    # faire
 Puis quitte et rouvre Hermès. `restore` défait la dernière pose du script : le dossier précédent revient, ou le module est retiré s'il n'y en avait pas. Relance-le pour remonter d'un cran. Si une ancienne version est revenue, réactive-la.
 
 Ce qui est retiré reste dans `~/.hermes/backups/prompt-vernier/`. Le script ne touche jamais à `.env`, à ta configuration ni à tes conversations. Le journal sans texte du module (`~/.hermes/plugin-data/ameliorer-brouillon/`) et les dictées que l'interface garde dans le stockage local de l'application restent en place.
+
+<a id="memoire"></a>
+## Mémoire locale facultative
+
+Le bouton fonctionne sans configuration. Pour essayer les repères, crée le dossier `~/.hermes/plugin-data/ameliorer-brouillon/` si nécessaire. Dans ce dossier, en dehors du dépôt, crée `memory.local.json` en UTF-8. Exemple fictif :
+
+```json
+{
+  "poterie": {"public": "debutant", "support": "papier"},
+  "recette": {"mesures": "metriques"}
+}
+```
+
+Dans le profil par défaut (`~/.hermes`), saisis « Explique comment faire sécher la poterie. » puis clique sur **✨ Améliorer**. Après une réécriture acceptée, cherche **🧠 Mémoire** et la ligne « Repères mémoire : public débutant ; lecture sur papier. » Essaie **Original** pour retrouver ton texte. Ajoute « sans mémoire » à la dictée pour écarter les repères, la version précédente et les échanges récents lors de ce clic. Pour tout désactiver, remplace le contenu du fichier par `{}`.
+
+- Un seul sujet doit correspondre, par mots entiers, sans distinction de casse ou d’accents. Jusqu’à 32 sujets (3 à 48 caractères), 8 Kio, deux repères par sujet. Pas de texte libre comme valeur.
+- Valeurs : `public` → `debutant` ou `avance` ; `support` → `papier` ou `mobile` ; `mesures` → `metriques` ou `imperiales` ; `format` → `etapes` ou `tableau`.
+- Le bouton relit le fichier à chaque clic admissible. Une consigne explicite peut écarter un repère. Pas de repère pour les commandes, les contenus protégés ou une configuration invalide. La détection reste imparfaite : relis le résultat.
+- Ce fichier n’est ni fourni, ni installé, ni supprimé par la restauration. N’y mets pas de secret et ne le joins pas à un signalement. [Flux de données](LIMITS.fr.md).
 
 ## Sans le script
 

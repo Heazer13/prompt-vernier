@@ -1,5 +1,11 @@
 # Does the click help? / Le clic aide-t-il ?
 
+## 1.1.1 · Local cues / Repères locaux
+
+The tests exercise topic matching, opt-out, provider input and draft restoration. They do not measure answer quality. The scores below are for the previous release only.
+
+Les tests vérifient la sélection du sujet, la désactivation, le contenu envoyé au modèle et la restauration du brouillon. Ils ne mesurent pas la qualité des réponses. Les notes ci-dessous concernent uniquement la version précédente.
+
 ## 1.0.0 · First edition / Première édition
 
 **Highest mean here, not a universal win.** Two models rated the answers to 12 new French drafts in blind, opposite orders. We excluded all 60 earlier test inputs. One run per distinct prompt, 96 answers and 48 separate grading calls. Five adapted GitHub prompts, not five complete apps. The first release starts at 1.0.0. Larger version numbers below are earlier internal experiments.
